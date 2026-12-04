@@ -1,11 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useRef } from "react";
 import {
-  requestPasswordReset,
-  resendCode,
-  resetPassword,
+  resendVerificationCode,
   signIn,
   signUp,
   verifyEmail,
@@ -51,14 +48,6 @@ export function SignInForm() {
         label="Password"
         autoComplete="current-password"
         error={fieldError("password")}
-        labelAside={
-          <Link
-            href="/forgot-password"
-            className="-my-2 inline-flex min-h-10 items-center text-sm text-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
-          >
-            Forgot password?
-          </Link>
-        }
       />
       <SubmitButton pending={pending} pendingLabel="Signing in…">Sign in</SubmitButton>
     </form>
@@ -111,32 +100,6 @@ export function SignUpForm() {
   );
 }
 
-export function ForgotPasswordForm() {
-  const [state, action, pending] = useActionState(requestPasswordReset, initialFormState);
-  const ref = useRef<HTMLFormElement>(null);
-  useFocusFirstError(ref, state);
-  const { fieldError, onChange } = useFieldErrors(state);
-  const onSubmit = useSubmitWithoutReset(action);
-
-  return (
-    <form ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
-      <FormNotice state={state} />
-      <TextField
-        name="email"
-        type="email"
-        label="Email"
-        inputMode="email"
-        autoComplete="email"
-        autoCapitalize="none"
-        spellCheck={false}
-        defaultValue={state.values?.email}
-        error={fieldError("email")}
-      />
-      <SubmitButton pending={pending} pendingLabel="Sending code…">Send code</SubmitButton>
-    </form>
-  );
-}
-
 const emailFieldProps = {
   name: "email",
   type: "email",
@@ -173,44 +136,13 @@ export function VerifyEmailForm({ email }: { email?: string }) {
   );
 }
 
-export function ResetPasswordForm({ email }: { email?: string }) {
-  const [state, action, pending] = useActionState(resetPassword, initialFormState);
-  const ref = useRef<HTMLFormElement>(null);
-  useFocusFirstError(ref, state);
-  const { fieldError, onChange } = useFieldErrors(state);
-  const onSubmit = useSubmitWithoutReset(action);
-
-  return (
-    <form ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
-      <FormNotice state={state} />
-      <CodeEmailField email={email} state={{ error: fieldError("email"), value: state.values?.email }} />
-      <CodeField autoFocus defaultValue={state.values?.code} error={fieldError("code")} />
-      <PasswordField
-        name="password"
-        label="New password"
-        autoComplete="new-password"
-        error={fieldError("password")}
-        hint={`At least ${PASSWORD_MIN} characters.`}
-      />
-      <SubmitButton pending={pending} pendingLabel="Saving…">Save new password</SubmitButton>
-    </form>
-  );
-}
-
-/** "Send a new code" link-style button for the verify and reset pages. */
-export function ResendCodeForm({
-  email,
-  purpose,
-}: {
-  email: string;
-  purpose: "email-verification" | "forget-password";
-}) {
-  const [state, action, pending] = useActionState(resendCode, initialFormState);
+/** "Send a new code" link-style button for the verify page. */
+export function ResendCodeForm({ email }: { email: string }) {
+  const [state, action, pending] = useActionState(resendVerificationCode, initialFormState);
 
   return (
     <form action={action} className="grid gap-3">
       <input type="hidden" name="email" value={email} />
-      <input type="hidden" name="purpose" value={purpose} />
       <p className="text-[0.9375rem] text-muted">
         Didn&apos;t get it? Check your spam folder, or{" "}
         <button

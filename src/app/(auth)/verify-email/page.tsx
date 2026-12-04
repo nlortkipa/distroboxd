@@ -35,7 +35,7 @@ async function VerifyEmail({ searchParams }: Pick<PageProps<"/verify-email">, "s
       <VerifyEmailForm email={email} />
       {email && (
         <div className="mt-6">
-          <ResendCodeForm email={email} purpose="email-verification" />
+          <ResendCodeForm email={email} />
         </div>
       )}
       <AuthSwitch>

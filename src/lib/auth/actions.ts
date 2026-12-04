@@ -21,7 +21,6 @@ type SignInField = "identifier" | "password";
 type SignUpField = "username" | "email" | "password";
 type EmailField = "email";
 type VerifyField = "email" | "code";
-type ResetField = "email" | "code" | "password";
 
 function hasErrors(errors: Record<string, string | undefined>) {
   return Object.values(errors).some(Boolean);
@@ -213,79 +212,14 @@ export async function verifyEmail(
 }
 
 // ---------------------------------------------------------------------------
-// Password reset
-// ---------------------------------------------------------------------------
-
-export async function requestPasswordReset(
-  _prev: FormState<EmailField>,
-  formData: FormData,
-): Promise<FormState<EmailField>> {
-  const email = normalizeEmail(readString(formData, "email"));
-  const fieldErrors = { email: validateEmail(email) };
-  const values = { email };
-
-  if (hasErrors(fieldErrors)) {
-    return { status: "invalid", fieldErrors, values };
-  }
-
-  const limit = await consumeAll([
-    [`code-email:address:${email}`, LIMITS.codeEmailsPerAddress],
-    [`code-email:ip:${await clientIp()}`, LIMITS.codeEmailsPerIp],
-  ]);
-  if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter), values };
-
-  // Succeeds whether or not the email has an account; only real accounts get a code.
-  await getAuth().api.requestPasswordResetEmailOTP({ body: { email }, headers: await headers() });
-
-  redirect(withEmail("/reset-password", email));
-}
-
-export async function resetPassword(
-  _prev: FormState<ResetField>,
-  formData: FormData,
-): Promise<FormState<ResetField>> {
-  const email = normalizeEmail(readString(formData, "email"));
-  const code = readString(formData, "code").replace(/\s/g, "");
-  const password = readString(formData, "password");
-
-  const fieldErrors = {
-    email: validateEmail(email),
-    code: validateCode(code),
-    password: validateNewPassword(password),
-  };
-  const values = { email, code };
-
-  if (hasErrors(fieldErrors)) {
-    return { status: "invalid", fieldErrors, values };
-  }
-
-  const limit = await consumeAll([[`code-check:ip:${await clientIp()}`, LIMITS.codeChecksPerIp]]);
-  if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter), values };
-
-  const requestHeaders = await headers();
-  try {
-    // Also signs out every existing session and marks the email verified.
-    await getAuth().api.resetPasswordEmailOTP({ body: { email, otp: code, password }, headers: requestHeaders });
-  } catch (error) {
-    const message = CODE_ERRORS[authErrorCode(error) ?? ""];
-    if (message) return { status: "invalid", fieldErrors: { code: message }, values };
-    throw error;
-  }
-
-  await getAuth().api.signInEmail({ body: { email, password, rememberMe: true }, headers: requestHeaders });
-  redirect("/");
-}
-
-// ---------------------------------------------------------------------------
 // Resending codes
 // ---------------------------------------------------------------------------
 
-export async function resendCode(
+export async function resendVerificationCode(
   _prev: FormState<EmailField>,
   formData: FormData,
 ): Promise<FormState<EmailField>> {
   const email = normalizeEmail(readString(formData, "email"));
-  const purpose = readString(formData, "purpose");
   const values = { email };
   if (validateEmail(email)) return { status: "error", message: "Go back and enter your email again.", values };
 
@@ -295,13 +229,11 @@ export async function resendCode(
   ]);
   if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter), values };
 
-  // Both only send when the email has an account, without saying which.
-  const requestHeaders = await headers();
-  if (purpose === "forget-password") {
-    await getAuth().api.requestPasswordResetEmailOTP({ body: { email }, headers: requestHeaders });
-  } else {
-    await getAuth().api.sendVerificationOTP({ body: { email, type: "email-verification" }, headers: requestHeaders });
-  }
+  // Only sends when the email has an account, without saying which.
+  await getAuth().api.sendVerificationOTP({
+    body: { email, type: "email-verification" },
+    headers: await headers(),
+  });
 
   return { status: "success", message: `If ${email} has an account, a new code is on its way.`, values };
 }

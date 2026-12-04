@@ -23,7 +23,7 @@ type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "name" | "prefix">
   label: string;
   error?: string;
   hint?: string;
-  /** Rendered on the right of the label row, e.g. a "Forgot password?" link. */
+  /** Rendered on the right of the label row, e.g. a link. */
   labelAside?: ReactNode;
   /** Fixed text inside the input on the left, e.g. "@". */
   prefix?: string;

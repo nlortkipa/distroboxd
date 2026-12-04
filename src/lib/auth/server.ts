@@ -8,7 +8,6 @@ import { appUrl } from "@/lib/app-url";
 import { sendEmail } from "@/lib/email/send";
 import {
   existingAccountEmail,
-  passwordResetCodeEmail,
   verificationCodeEmail,
 } from "@/lib/email/templates";
 import { CODE_LENGTH, CODE_TTL_MINUTES } from "./config";
@@ -47,7 +46,6 @@ function createAuth() {
       requireEmailVerification: true,
       minPasswordLength: PASSWORD_MIN,
       maxPasswordLength: PASSWORD_MAX,
-      revokeSessionsOnPasswordReset: true,
       // Someone signed up with an email that already has an account. The sign-up
       // looks successful either way so it can't be used to discover accounts;
       // the real owner gets a heads-up instead of a code.
@@ -86,8 +84,6 @@ function createAuth() {
         async sendVerificationOTP({ email, otp, type }) {
           if (type === "email-verification") {
             await sendEmail(verificationCodeEmail(email, otp, CODE_TTL_MINUTES));
-          } else if (type === "forget-password") {
-            await sendEmail(passwordResetCodeEmail(email, otp, CODE_TTL_MINUTES));
           } else {
             throw new Error(`Unhandled one-time code type: ${type}`);
           }

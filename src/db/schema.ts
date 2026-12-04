@@ -68,7 +68,7 @@ export const accounts = pgTable(
   (t) => [index("accounts_user_id_idx").on(t.userId)],
 );
 
-/** Short-lived values such as email verification and password reset codes. */
+/** Short-lived values such as email verification codes. */
 export const verifications = pgTable(
   "verifications",
   {

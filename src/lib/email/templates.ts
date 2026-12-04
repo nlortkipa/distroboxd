@@ -44,28 +44,6 @@ export function verificationCodeEmail(to: string, code: string, minutes: number)
   };
 }
 
-export function passwordResetCodeEmail(to: string, code: string, minutes: number): Email {
-  return {
-    to,
-    subject: `${code} is your ${SITE} password reset code`,
-    text: [
-      `Your ${SITE} password reset code is:`,
-      "",
-      code,
-      "",
-      `It expires in ${minutes} minutes.`,
-      "If you didn't ask to reset your password, you can ignore this email. Your password hasn't changed.",
-    ].join("\n"),
-    html: layout(
-      [
-        `Use this code to choose a new password:`,
-        `It expires in ${minutes} minutes. If you didn't ask to reset your password, you can ignore this email. Your password hasn't changed.`,
-      ],
-      code,
-    ),
-  };
-}
-
 /** Sent when someone signs up with an email that already has an account. */
 export function existingAccountEmail(to: string, username: string | null | undefined, appUrl: string): Email {
   const handle = username ? ` (@${username})` : "";
@@ -76,13 +54,12 @@ export function existingAccountEmail(to: string, username: string | null | undef
       `Someone just tried to create a ${SITE} account with this email address, but you already have one${handle}.`,
       "",
       `Sign in: ${appUrl}/sign-in`,
-      `Forgot your password? ${appUrl}/forgot-password`,
       "",
       "If this wasn't you, you can ignore this email.",
     ].join("\n"),
     html: layout([
       `Someone just tried to create a ${SITE} account with this email address, but you already have one${escapeHtml(handle)}.`,
-      `<a href="${appUrl}/sign-in" style="color:#0969da">Sign in</a> or <a href="${appUrl}/forgot-password" style="color:#0969da">reset your password</a>.`,
+      `<a href="${appUrl}/sign-in" style="color:#0969da">Sign in</a>.`,
       "If this wasn't you, you can ignore this email.",
     ]),
   };
