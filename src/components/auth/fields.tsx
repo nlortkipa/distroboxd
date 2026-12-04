@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
+import { useFormStatus } from "react-dom";
+import type { FormState } from "@/lib/auth/form-state";
+import { REPO_URL } from "@/lib/site";
+import { AlertIcon, EyeIcon, EyeOffIcon, InfoIcon, SpinnerIcon } from "../icons";
+
+const inputBase =
+  "h-12 w-full rounded-xl border bg-panel px-4 text-base text-fg placeholder:text-muted/60 transition-[border-color,box-shadow] duration-150 outline-none focus:ring-4 focus-visible:outline-none";
+const inputNormal = "border-line hover:border-line-strong focus:border-tide focus:ring-tide/15";
+const inputInvalid = "border-danger/80 focus:border-danger focus:ring-danger/20";
+
+type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "name" | "prefix"> & {
+  name: string;
+  label: string;
+  error?: string;
+  hint?: string;
+  /** Rendered on the right of the label row, e.g. a "Forgot password?" link. */
+  labelAside?: ReactNode;
+  /** Fixed text inside the input on the left, e.g. "@". */
+  prefix?: string;
+  /** Extra content positioned inside the input on the right. */
+  trailing?: ReactNode;
+};
+
+export function TextField({
+  name,
+  label,
+  error,
+  hint,
+  labelAside,
+  prefix,
+  trailing,
+  className = "",
+  ...inputProps
+}: FieldProps) {
+  const id = useId();
+  const messageId = `${id}-message`;
+  const message = error ?? hint;
+
+  return (
+    <div className={className}>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <label htmlFor={id} className="text-sm font-medium text-fg">
+          {label}
+        </label>
+        {labelAside}
+      </div>
+      <div className="relative">
+        {prefix && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted"
+          >
+            {prefix}
+          </span>
+        )}
+        <input
+          id={id}
+          name={name}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={message ? messageId : undefined}
+          className={`${inputBase} ${error ? inputInvalid : inputNormal} ${prefix ? "pl-9" : ""} ${
+            trailing ? "pr-12" : ""
+          }`}
+          {...inputProps}
+        />
+        {trailing && <div className="absolute inset-y-0 right-1.5 flex items-center">{trailing}</div>}
+      </div>
+      {message && (
+        <p
+          id={messageId}
+          className={`mt-2 flex items-start gap-1.5 text-sm ${error ? "text-danger" : "text-muted"}`}
+        >
+          {error && <AlertIcon className="mt-0.5 shrink-0" />}
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <TextField
+      {...props}
+      type={visible ? "text" : "password"}
+      autoCapitalize="none"
+      autoCorrect="off"
+      spellCheck={false}
+      trailing={
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label="Show password"
+          aria-pressed={visible}
+          className="grid size-9 place-items-center rounded-lg text-lg text-muted transition-colors hover:bg-raised hover:text-fg"
+        >
+          {visible ? <EyeOffIcon /> : <EyeIcon />}
+        </button>
+      }
+    />
+  );
+}
+
+export function SubmitButton({ children, pendingLabel }: { children: ReactNode; pendingLabel: string }) {
+  const { pending } = useFormStatus();
+
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ember font-semibold text-ink transition-colors hover:bg-ember-soft disabled:cursor-wait disabled:opacity-75"
+    >
+      {pending && <SpinnerIcon />}
+      {pending ? pendingLabel : children}
+    </button>
+  );
+}
+
+/** Form-level message. Field errors are shown next to their inputs instead. */
+export function FormNotice({ state }: { state: FormState }) {
+  return (
+    <div aria-live="polite">
+      {state.status === "unavailable" && state.message && (
+        <div className="flex gap-3 rounded-xl border border-tide/30 bg-tide/10 p-4 text-sm leading-relaxed">
+          <InfoIcon className="mt-0.5 shrink-0 text-lg text-tide" />
+          <p>
+            <span className="text-fg">{state.message}</span>{" "}
+            <span className="text-muted">
+              distroboxd is still being built.{" "}
+              <a href={REPO_URL} className="font-medium text-tide underline underline-offset-4">
+                Follow progress on GitHub
+              </a>
+              .
+            </span>
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** After a failed submit, move focus to the first field with an error. */
+export function useFocusFirstError(formRef: RefObject<HTMLFormElement | null>, state: FormState) {
+  useEffect(() => {
+    if (state.status !== "invalid") return;
+    formRef.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
+  }, [formRef, state]);
+}

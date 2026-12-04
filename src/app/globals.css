@@ -1,26 +1,310 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  /* Surfaces, darkest to lightest. Ink matches the penguin's face in the logo. */
+  --color-ink: #090b0f;
+  --color-panel: #11151b;
+  --color-raised: #181e26;
+  --color-line: #242c37;
+  --color-line-strong: #343e4b;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  /* Text */
+  --color-fg: #e8ecf1;
+  --color-muted: #8f99a7;
+
+  /* Accents, taken from the logo */
+  --color-ember: #ff8a1f;
+  --color-ember-soft: #ffa24d;
+  --color-tide: #3fb8f0;
+  --color-leaf: #1fd67a;
+  --color-beak: #ffc23d;
+  --color-danger: #ff6b6b;
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-archivo);
 }
 
-@media (prefers-color-scheme: dark) {
+/* Condensed, heavy cut of Archivo used for headlines and poster titles. */
+@utility font-display {
+  font-family: var(--font-display);
+  font-stretch: 72%;
+  font-weight: 800;
+  letter-spacing: -0.005em;
+}
+
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    background: var(--color-ink);
+  }
+
+  body {
+    color: var(--color-fg);
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-ember) 45%, transparent);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-tide);
+    outline-offset: 3px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ------------------------------------------------------------------ */
+/* Poster wall                                                        */
+/* ------------------------------------------------------------------ */
+
+.poster-wall {
+  --poster-w: 9.5rem;
+  --poster-gap: 1rem;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  perspective: 1600px;
+  perspective-origin: 50% 0%;
+}
+
+.poster-wall__plane {
+  position: absolute;
+  top: -18%;
+  left: 50%;
+  display: flex;
+  gap: var(--poster-gap);
+  transform-origin: 50% 0%;
+  transform: translateX(-50%) rotateX(32deg) rotateZ(-9deg) scale(1.08);
+}
+
+.poster-wall__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--poster-gap);
+  /* Padding equal to the gap makes the doubled list loop without a jump. */
+  padding-bottom: var(--poster-gap);
+  width: var(--poster-w);
+  flex: none;
+  will-change: transform;
+  animation: poster-drift var(--drift) linear infinite;
+  animation-delay: var(--delay);
+}
+
+.poster-wall__col[data-dir="down"] {
+  animation-direction: reverse;
+}
+
+.poster-wall__shade {
+  position: absolute;
+  inset: 0;
+}
+
+.poster-wall--panel {
+  --poster-w: 8.5rem;
+}
+
+.poster-wall--panel .poster-wall__plane {
+  top: -12%;
+  transform: translateX(-50%) rotateX(18deg) rotateZ(-7deg) scale(1.05);
+}
+
+@keyframes poster-drift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Distro posters                                                     */
+/* ------------------------------------------------------------------ */
+
+.poster {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 0.4rem;
+  background-color: var(--bg);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    0 18px 40px -18px rgb(0 0 0 / 0.9);
+  color: var(--fg, #fff);
+}
+
+.poster__art {
+  position: absolute;
+  inset: 0;
+}
+
+/* Darken the lower third so the title stays readable on every motif. */
+.poster__art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 45%, var(--bg) 88%);
+}
+
+.poster__year {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.7rem;
+  font-size: 0.68rem;
+  font-weight: 500;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.poster__title {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.65rem;
+  left: 0.7rem;
+  font-size: 1.45rem;
+  line-height: 0.88;
+  text-wrap: balance;
+}
+
+.poster__glyph {
+  position: absolute;
+  top: -12%;
+  right: -10%;
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: 11rem;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--a);
+}
+
+.poster--rays .poster__art {
+  background:
+    radial-gradient(circle at 50% 108%, var(--b) 0 18%, transparent 18.5%),
+    repeating-conic-gradient(from -90deg at 50% 108%, var(--a) 0deg 5deg, transparent 5deg 13deg);
+}
+
+.poster--rings .poster__art {
+  background:
+    radial-gradient(circle at 72% 26%, var(--b) 0 9%, transparent 9.5%),
+    repeating-radial-gradient(circle at 72% 26%, var(--a) 0 3px, transparent 3px 13px);
+}
+
+.poster--sun .poster__art {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 11px, var(--bg) 11px 14px),
+    radial-gradient(circle at 50% 62%, var(--a) 0 30%, transparent 30.5%),
+    radial-gradient(circle at 50% 62%, var(--b) 0 46%, transparent 46.5%);
+}
+
+.poster--stripes .poster__art {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--a) 0 12px,
+    transparent 12px 24px,
+    var(--b) 24px 28px,
+    transparent 28px 40px
+  );
+}
+
+.poster--grid .poster__art {
+  background:
+    radial-gradient(circle at 30% 30%, var(--b) 0 16%, transparent 16.5%),
+    radial-gradient(var(--a) 1.6px, transparent 2px) 0 0 / 12px 12px;
+}
+
+.poster--arc .poster__art {
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      transparent 0 34%,
+      var(--a) 34% 50%,
+      transparent 50% 58%,
+      var(--b) 58% 64%,
+      transparent 64%
+    );
+}
+
+.poster--peaks .poster__art {
+  background:
+    conic-gradient(from 135deg at 66% 30%, var(--b) 0 90deg, transparent 90deg),
+    conic-gradient(from 135deg at 30% 18%, var(--a) 0 90deg, transparent 90deg);
+}
+
+.poster--blocks .poster__art {
+  background:
+    linear-gradient(var(--a) 0 0) 14% 14% / 34% 22% no-repeat,
+    linear-gradient(var(--b) 0 0) 86% 14% / 34% 46% no-repeat,
+    linear-gradient(var(--a) 0 0) 14% 52% / 34% 22% no-repeat;
+}
+
+.poster--glyph .poster__art {
+  background: radial-gradient(circle at 80% 20%, color-mix(in oklab, var(--b) 40%, transparent), transparent 60%);
+}
+
+.poster--thumb {
+  border-radius: 0.25rem;
+}
+
+.poster--thumb .poster__glyph {
+  font-size: 3.4rem;
+  -webkit-text-stroke-width: 1px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Page-load moment: the wall rises out of the dark, then the copy.   */
+/* ------------------------------------------------------------------ */
+
+.intro-wall {
+  animation: intro-wall 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.intro-copy {
+  animation: intro-copy 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.45s both;
+}
+
+@keyframes intro-wall {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+}
+
+@keyframes intro-copy {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@media (max-width: 640px) {
+  .poster-wall {
+    --poster-w: 7rem;
+    --poster-gap: 0.75rem;
+  }
+
+  .poster__title {
+    font-size: 1.1rem;
+  }
+
+  .poster__glyph {
+    font-size: 8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-wall__col,
+  .intro-wall,
+  .intro-copy {
+    animation: none;
+  }
 }
