@@ -4,12 +4,12 @@ import {
   useEffect,
   useId,
   useState,
+  startTransition,
   type FormEvent,
   type InputHTMLAttributes,
   type ReactNode,
   type RefObject,
 } from "react";
-import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/auth/form-state";
 import { REPO_URL } from "@/lib/site";
 import { AlertIcon, EyeIcon, EyeOffIcon, InfoIcon, SpinnerIcon } from "../icons";
@@ -114,9 +114,15 @@ export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
   );
 }
 
-export function SubmitButton({ children, pendingLabel }: { children: ReactNode; pendingLabel: string }) {
-  const { pending } = useFormStatus();
-
+export function SubmitButton({
+  children,
+  pending,
+  pendingLabel,
+}: {
+  children: ReactNode;
+  pending: boolean;
+  pendingLabel: string;
+}) {
   return (
     <button
       type="submit"
@@ -184,4 +190,16 @@ export function useFieldErrors(state: FormState) {
   }
 
   return { fieldError, onChange };
+}
+
+/**
+ * Submit handler that dispatches the action without React's automatic form
+ * reset, so a failed submit keeps everything the user typed, password included.
+ */
+export function useSubmitWithoutReset(action: (formData: FormData) => void) {
+  return (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => action(formData));
+  };
 }

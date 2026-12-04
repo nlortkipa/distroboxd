@@ -5,19 +5,28 @@ import { useActionState, useRef } from "react";
 import { requestPasswordReset, signIn, signUp } from "@/lib/auth/actions";
 import { initialFormState } from "@/lib/auth/form-state";
 import { PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN } from "@/lib/auth/validation";
-import { FormNotice, PasswordField, SubmitButton, TextField, useFieldErrors, useFocusFirstError } from "./fields";
+import {
+  FormNotice,
+  PasswordField,
+  SubmitButton,
+  TextField,
+  useFieldErrors,
+  useFocusFirstError,
+  useSubmitWithoutReset,
+} from "./fields";
 
 // Validation runs in the server actions so messages stay consistent; native
 // browser validation is turned off with noValidate to avoid duplicate popups.
 
 export function SignInForm() {
-  const [state, action] = useActionState(signIn, initialFormState);
+  const [state, action, pending] = useActionState(signIn, initialFormState);
   const ref = useRef<HTMLFormElement>(null);
   useFocusFirstError(ref, state);
   const { fieldError, onChange } = useFieldErrors(state);
+  const onSubmit = useSubmitWithoutReset(action);
 
   return (
-    <form ref={ref} action={action} onChange={onChange} noValidate className="grid gap-5">
+    <form ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
       <FormNotice state={state} />
       <TextField
         name="identifier"
@@ -43,19 +52,20 @@ export function SignInForm() {
           </Link>
         }
       />
-      <SubmitButton pendingLabel="Signing in…">Sign in</SubmitButton>
+      <SubmitButton pending={pending} pendingLabel="Signing in…">Sign in</SubmitButton>
     </form>
   );
 }
 
 export function SignUpForm() {
-  const [state, action] = useActionState(signUp, initialFormState);
+  const [state, action, pending] = useActionState(signUp, initialFormState);
   const ref = useRef<HTMLFormElement>(null);
   useFocusFirstError(ref, state);
   const { fieldError, onChange } = useFieldErrors(state);
+  const onSubmit = useSubmitWithoutReset(action);
 
   return (
-    <form ref={ref} action={action} onChange={onChange} noValidate className="grid gap-5">
+    <form ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
       <FormNotice state={state} />
       <TextField
         name="username"
@@ -88,19 +98,20 @@ export function SignUpForm() {
         error={fieldError("password")}
         hint={`At least ${PASSWORD_MIN} characters.`}
       />
-      <SubmitButton pendingLabel="Creating account…">Create account</SubmitButton>
+      <SubmitButton pending={pending} pendingLabel="Creating account…">Create account</SubmitButton>
     </form>
   );
 }
 
 export function ForgotPasswordForm() {
-  const [state, action] = useActionState(requestPasswordReset, initialFormState);
+  const [state, action, pending] = useActionState(requestPasswordReset, initialFormState);
   const ref = useRef<HTMLFormElement>(null);
   useFocusFirstError(ref, state);
   const { fieldError, onChange } = useFieldErrors(state);
+  const onSubmit = useSubmitWithoutReset(action);
 
   return (
-    <form ref={ref} action={action} onChange={onChange} noValidate className="grid gap-5">
+    <form ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
       <FormNotice state={state} />
       <TextField
         name="email"
@@ -113,7 +124,7 @@ export function ForgotPasswordForm() {
         defaultValue={state.values?.email}
         error={fieldError("email")}
       />
-      <SubmitButton pendingLabel="Sending reset link…">Send reset link</SubmitButton>
+      <SubmitButton pending={pending} pendingLabel="Sending reset link…">Send reset link</SubmitButton>
     </form>
   );
 }
