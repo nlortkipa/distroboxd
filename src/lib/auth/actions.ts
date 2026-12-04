@@ -251,7 +251,7 @@ export async function resendVerificationCode(
     headers: await headers(),
   });
 
-  return { status: "success", message: `If ${email} has an account, a new code is on its way.`, values };
+  return { status: "success", values };
 }
 
 // ---------------------------------------------------------------------------

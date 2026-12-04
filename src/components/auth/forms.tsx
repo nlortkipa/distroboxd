@@ -136,25 +136,35 @@ export function VerifyEmailForm({ email }: { email?: string }) {
   );
 }
 
-/** "Send a new code" link-style button for the verify page. */
+/**
+ * "Send a new code" link-style button for the verify page. Its result is a
+ * line of text in place, not a notice box.
+ */
 export function ResendCodeForm({ email }: { email: string }) {
   const [state, action, pending] = useActionState(resendVerificationCode, initialFormState);
+  const sent = state.status === "success";
+  const failed = state.status === "error" || state.status === "invalid";
 
   return (
-    <form action={action} className="grid gap-3">
+    <form action={action}>
       <input type="hidden" name="email" value={email} />
-      <p className="text-[0.9375rem] text-muted">
-        Didn&apos;t get it? Check your spam folder, or{" "}
+      <p aria-live="polite" className="text-[0.9375rem] text-muted">
+        {failed ? (
+          <span className="text-danger">{state.message ?? "Couldn't send a new code."} </span>
+        ) : sent ? (
+          "New code sent. "
+        ) : (
+          "Didn't get it? Check your spam folder, or "
+        )}
         <button
           type="submit"
           disabled={pending}
           className="font-medium text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ember disabled:cursor-wait disabled:opacity-60"
         >
-          {pending ? "sending…" : "send a new code"}
+          {pending ? "Sending…" : sent || failed ? "Send again" : "send a new code"}
         </button>
-        .
+        {!sent && !failed && "."}
       </p>
-      <FormNotice state={state} />
     </form>
   );
 }
