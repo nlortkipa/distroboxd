@@ -36,7 +36,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
       <aside className="relative hidden overflow-hidden border-l border-line/60 lg:sticky lg:top-0 lg:block lg:h-svh">
         <DistroWall variant="panel" columns={8} className="intro-wall" />
-        <p className="font-display absolute right-12 bottom-12 left-12 max-w-[11ch] text-[clamp(3rem,5vw,5rem)] leading-[0.9] text-fg">
+        <p className="font-display absolute right-12 bottom-12 left-12 max-w-[12ch] text-[clamp(2.5rem,3.6vw,3.75rem)] leading-[1.06] text-fg">
           Which of these have you run?
         </p>
       </aside>

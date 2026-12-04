@@ -33,12 +33,13 @@
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Headlines: Mona Sans pulled to its narrowest width, heavy, tightly led. */
+/* Headlines: Mona Sans bold at its normal width with slightly tightened
+   tracking. Set line-height to 1.04 or more wherever this is used: lower
+   values let descenders (y, g) run into the ascenders of the next line. */
 @utility font-display {
   font-family: var(--font-mona), sans-serif;
-  font-stretch: 75%;
-  font-weight: 800;
-  letter-spacing: -0.015em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
@@ -165,68 +166,61 @@
   inset: 0;
 }
 
-/* Hero on phones and tablets: covers on top, copy below on solid ink. The
-   copy takes more of the screen on phones, so the shadow rises with it. */
+/* Hero: the copy is centred and sits in its own pool of shadow
+   (.hero-copy below), so here the wall only fades at the top, under the
+   header, and at the bottom, into the next section. Covers scale with the
+   viewport height so short laptop screens still show a full wall. */
+.distro-wall--hero {
+  --cover-w: clamp(7.5rem, 15vh, 9rem);
+  --cover-gap: 1rem;
+}
+
 .distro-wall--hero .distro-wall__shade {
-  --solid: 52%;
   background:
     linear-gradient(
       to bottom,
       rgb(9 11 15 / 0.85) 0%,
-      rgb(9 11 15 / 0.1) calc(var(--solid) * 0.22),
-      rgb(9 11 15 / 0.25) calc(var(--solid) * 0.52),
-      rgb(9 11 15 / 0.9) calc(var(--solid) * 0.82),
-      var(--color-ink) var(--solid)
+      rgb(9 11 15 / 0.35) 12%,
+      rgb(9 11 15 / 0) 28%,
+      rgb(9 11 15 / 0) 64%,
+      var(--color-ink) 97%
     ),
-    radial-gradient(120% 80% at 50% 10%, transparent 35%, rgb(9 11 15 / 0.9) 100%);
+    radial-gradient(140% 110% at 50% 50%, transparent 60%, rgb(9 11 15 / 0.6) 100%);
 }
 
-@media (max-width: 639px) {
-  .distro-wall--hero .distro-wall__shade {
-    --solid: 42%;
-  }
+.hero-copy {
+  position: relative;
 }
 
-/* Hero on desktop: the copy is centred and sits in its own pool of shadow
-   (.hero-copy below), so here the wall only fades at the top, under the
-   header, and at the bottom, into the next section. Covers scale with the
-   viewport height so short laptop screens still show a full wall. */
+/* Sized from the copy, not the viewport, so no cover ever shows through the
+   text. On phones and tablets the copy spans almost the full width, so the
+   pool is a band across the screen; on desktop it is an ellipse with covers
+   around it. */
+.hero-copy::before {
+  content: "";
+  position: absolute;
+  inset: -14% -1.25rem;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgb(9 11 15 / 0) 0%,
+    rgb(9 11 15 / 0.9) 14%,
+    var(--color-ink) 24%,
+    var(--color-ink) 76%,
+    rgb(9 11 15 / 0.9) 86%,
+    rgb(9 11 15 / 0) 100%
+  );
+}
+
 @media (min-width: 1024px) {
-  .distro-wall--hero {
-    --cover-w: clamp(7.5rem, 15vh, 9rem);
-    --cover-gap: 1rem;
-  }
-
-  .distro-wall--hero .distro-wall__shade {
-    background:
-      linear-gradient(
-        to bottom,
-        rgb(9 11 15 / 0.85) 0%,
-        rgb(9 11 15 / 0.35) 12%,
-        rgb(9 11 15 / 0) 28%,
-        rgb(9 11 15 / 0) 64%,
-        var(--color-ink) 97%
-      ),
-      radial-gradient(140% 110% at 50% 50%, transparent 60%, rgb(9 11 15 / 0.6) 100%);
-  }
-
-  .hero-copy {
-    position: relative;
-  }
-
-  /* Sized from the copy, not the viewport, so no cover ever shows through
-     the headline whatever the screen size. */
   .hero-copy::before {
-    content: "";
-    position: absolute;
     inset: -32% -8%;
-    z-index: -1;
-    pointer-events: none;
     background: radial-gradient(
       closest-side,
-      var(--color-ink) 52%,
-      rgb(9 11 15 / 0.88) 66%,
-      rgb(9 11 15 / 0.45) 83%,
+      var(--color-ink) 54%,
+      rgb(9 11 15 / 0.88) 68%,
+      rgb(9 11 15 / 0.45) 84%,
       rgb(9 11 15 / 0) 100%
     );
   }
@@ -362,7 +356,8 @@
 }
 
 @media (max-width: 640px) {
-  .distro-wall {
+  .distro-wall,
+  .distro-wall--hero {
     --cover-w: 7rem;
     --cover-gap: 0.75rem;
   }

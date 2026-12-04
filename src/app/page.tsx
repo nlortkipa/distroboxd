@@ -16,7 +16,7 @@ const container = "mx-auto w-full max-w-7xl px-5 sm:px-8";
 const splitRow = "grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-x-8";
 const leftCols = "lg:col-span-7";
 const rightCols = "lg:col-span-5 lg:col-start-8 xl:col-span-4 xl:col-start-9";
-const sectionHeading = "font-display text-[clamp(2.75rem,6.2vw,4.75rem)] leading-[0.92]";
+const sectionHeading = "font-display text-[clamp(2.25rem,4.8vw,3.75rem)] leading-[1.06]";
 const lead = "text-[1.0625rem] leading-relaxed text-soft sm:text-lead";
 
 export default function Home() {
@@ -24,23 +24,22 @@ export default function Home() {
     <>
       <SiteHeader />
 
-      {/* Phones and tablets: covers on top, copy at the bottom. Desktop: copy
-          centred in a pool of shadow with the covers around it. */}
-      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden lg:pt-[4.5rem]">
+      {/* The copy is centred in a pool of shadow with the covers around it. */}
+      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-16 sm:pt-[4.5rem]">
         <DistroWall className="intro-wall -z-10" />
 
         <div
-          className={`intro-copy hero-copy ${container} mt-auto pt-48 pb-12 sm:pb-16 lg:my-auto lg:flex lg:flex-col lg:items-center lg:py-16 lg:text-center`}
+          className={`intro-copy hero-copy ${container} my-auto flex flex-col items-center py-12 text-center sm:py-16`}
         >
-          <h1 className="font-display text-[length:clamp(3.4rem,15vw,5.75rem)] leading-[0.92] sm:text-[length:clamp(5rem,11vw,7rem)] lg:text-[length:min(7.2vw,7.75rem,13.5vh)] lg:leading-[0.9]">
+          <h1 className="font-display text-[length:clamp(2.5rem,11vw,3.5rem)] leading-[1.06] sm:text-[length:clamp(3.5rem,8vw,4.5rem)] lg:text-[length:min(5.6vw,6.25rem,11.5vh)] lg:leading-[1.04]">
             Every distro you&apos;ve hopped through, logged.
           </h1>
-          <p className={`${lead} mt-6 max-w-[38ch] lg:mt-7 lg:max-w-[46ch]`}>
+          <p className={`${lead} mt-5 max-w-[36ch] sm:mt-6 sm:max-w-[46ch]`}>
             distroboxd is a diary for Linux users. Log the distros you&apos;ve
             installed, rate them out of five, and write the review you wish
             you&apos;d read before flashing the ISO.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:mt-10">
+          <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row lg:mt-10">
             <Link href="/sign-up" className={buttonPrimary}>
               Create account
             </Link>
