@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/auth/form-state";
 import { REPO_URL } from "@/lib/site";
@@ -150,4 +158,30 @@ export function useFocusFirstError(formRef: RefObject<HTMLFormElement | null>, s
     if (state.status !== "invalid") return;
     formRef.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
   }, [formRef, state]);
+}
+
+/**
+ * Field errors from the last submit, hidden per field as soon as the user edits
+ * that field. Spread `onChange` onto the <form>; a new submit shows errors again.
+ */
+export function useFieldErrors(state: FormState) {
+  const [prevState, setPrevState] = useState(state);
+  const [edited, setEdited] = useState<ReadonlySet<string>>(() => new Set());
+
+  if (state !== prevState) {
+    setPrevState(state);
+    setEdited(new Set());
+  }
+
+  function fieldError(name: string) {
+    return edited.has(name) ? undefined : state.fieldErrors?.[name];
+  }
+
+  function onChange(event: FormEvent<HTMLFormElement>) {
+    const name = (event.target as HTMLInputElement).name;
+    if (!name || !state.fieldErrors?.[name] || edited.has(name)) return;
+    setEdited((prev) => new Set(prev).add(name));
+  }
+
+  return { fieldError, onChange };
 }

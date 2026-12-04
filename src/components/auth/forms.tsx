@@ -5,7 +5,7 @@ import { useActionState, useRef } from "react";
 import { requestPasswordReset, signIn, signUp } from "@/lib/auth/actions";
 import { initialFormState } from "@/lib/auth/form-state";
 import { PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN } from "@/lib/auth/validation";
-import { FormNotice, PasswordField, SubmitButton, TextField, useFocusFirstError } from "./fields";
+import { FormNotice, PasswordField, SubmitButton, TextField, useFieldErrors, useFocusFirstError } from "./fields";
 
 // Validation runs in the server actions so messages stay consistent; native
 // browser validation is turned off with noValidate to avoid duplicate popups.
@@ -14,9 +14,10 @@ export function SignInForm() {
   const [state, action] = useActionState(signIn, initialFormState);
   const ref = useRef<HTMLFormElement>(null);
   useFocusFirstError(ref, state);
+  const { fieldError, onChange } = useFieldErrors(state);
 
   return (
-    <form ref={ref} action={action} noValidate className="grid gap-5">
+    <form ref={ref} action={action} onChange={onChange} noValidate className="grid gap-5">
       <FormNotice state={state} />
       <TextField
         name="identifier"
@@ -26,13 +27,13 @@ export function SignInForm() {
         autoCorrect="off"
         spellCheck={false}
         defaultValue={state.values?.identifier}
-        error={state.fieldErrors?.identifier}
+        error={fieldError("identifier")}
       />
       <PasswordField
         name="password"
         label="Password"
         autoComplete="current-password"
-        error={state.fieldErrors?.password}
+        error={fieldError("password")}
         labelAside={
           <Link
             href="/forgot-password"
@@ -51,9 +52,10 @@ export function SignUpForm() {
   const [state, action] = useActionState(signUp, initialFormState);
   const ref = useRef<HTMLFormElement>(null);
   useFocusFirstError(ref, state);
+  const { fieldError, onChange } = useFieldErrors(state);
 
   return (
-    <form ref={ref} action={action} noValidate className="grid gap-5">
+    <form ref={ref} action={action} onChange={onChange} noValidate className="grid gap-5">
       <FormNotice state={state} />
       <TextField
         name="username"
@@ -65,7 +67,7 @@ export function SignUpForm() {
         spellCheck={false}
         maxLength={USERNAME_MAX}
         defaultValue={state.values?.username}
-        error={state.fieldErrors?.username}
+        error={fieldError("username")}
         hint={`${USERNAME_MIN} to ${USERNAME_MAX} lowercase letters, numbers or underscores.`}
       />
       <TextField
@@ -77,13 +79,13 @@ export function SignUpForm() {
         autoCapitalize="none"
         spellCheck={false}
         defaultValue={state.values?.email}
-        error={state.fieldErrors?.email}
+        error={fieldError("email")}
       />
       <PasswordField
         name="password"
         label="Password"
         autoComplete="new-password"
-        error={state.fieldErrors?.password}
+        error={fieldError("password")}
         hint={`At least ${PASSWORD_MIN} characters.`}
       />
       <SubmitButton pendingLabel="Creating account…">Create account</SubmitButton>
@@ -95,9 +97,10 @@ export function ForgotPasswordForm() {
   const [state, action] = useActionState(requestPasswordReset, initialFormState);
   const ref = useRef<HTMLFormElement>(null);
   useFocusFirstError(ref, state);
+  const { fieldError, onChange } = useFieldErrors(state);
 
   return (
-    <form ref={ref} action={action} noValidate className="grid gap-5">
+    <form ref={ref} action={action} onChange={onChange} noValidate className="grid gap-5">
       <FormNotice state={state} />
       <TextField
         name="email"
@@ -108,7 +111,7 @@ export function ForgotPasswordForm() {
         autoCapitalize="none"
         spellCheck={false}
         defaultValue={state.values?.email}
-        error={state.fieldErrors?.email}
+        error={fieldError("email")}
       />
       <SubmitButton pendingLabel="Sending reset link…">Send reset link</SubmitButton>
     </form>
