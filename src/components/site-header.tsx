@@ -12,7 +12,8 @@ export function SiteHeader() {
   return (
     <header className="site-header fixed inset-x-0 top-0 z-50">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:h-[4.5rem] sm:px-8">
-        <LogoLink />
+        {/* Smaller on phones so the nav keeps its full touch targets at 320px. */}
+        <LogoLink imgClassName="max-sm:h-[26px] max-sm:w-auto" />
         <nav aria-label="Main" className="-mr-3 flex items-center gap-1 sm:mr-0 sm:gap-2">
           <a href={REPO_URL} className={`${navLink} text-soft hover:text-fg`}>
             <GitHubIcon className="size-[1.15rem]" />
