@@ -46,47 +46,38 @@ const ENTRIES = [
 ] as const;
 
 /** Static mock of a user's diary, shown on the landing page. */
-export function DiaryPreview() {
+export function DiaryPreview({ className = "" }: { className?: string }) {
   return (
-    <figure className="relative">
-      <div
-        aria-hidden="true"
-        className="absolute -inset-10 -z-10 rounded-[3rem] opacity-60 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(50% 50% at 30% 30%, rgb(255 138 31 / 0.16), transparent 70%), radial-gradient(50% 50% at 75% 70%, rgb(63 184 240 / 0.14), transparent 70%)",
-        }}
-      />
-      <div className="overflow-hidden rounded-2xl border border-line bg-panel/90 shadow-2xl shadow-black/60">
-        <div className="flex items-center gap-3 border-b border-line px-5 py-4">
-          <span
-            aria-hidden="true"
-            className="grid size-9 place-items-center rounded-full bg-raised font-display text-lg text-beak"
-          >
-            t
-          </span>
-          <div className="min-w-0">
-            <p className="font-medium leading-tight">tux&apos;s diary</p>
-            <p className="text-sm text-muted">5 distros this year</p>
+    <figure className={`relative ${className}`}>
+      <div className="overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_40px_80px_-40px_rgb(0_0_0/0.8)]">
+        <div className="flex items-center gap-3 border-b border-line px-5 py-4 sm:px-6">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static SVG avatar */}
+          <img src="/icon.svg" alt="" width={40} height={40} className="size-10 rounded-full" />
+          <div className="min-w-0 flex-1">
+            <p className="leading-tight font-semibold">tux</p>
+            <p className="text-sm leading-tight text-muted">5 distros this year</p>
           </div>
+          <span className="rounded-full border border-line-strong px-2.5 py-1 text-xs font-medium text-muted">
+            Example
+          </span>
         </div>
         <ol>
           {ENTRIES.map((entry) => (
             <li
               key={entry.release}
-              className="grid grid-cols-[2.5rem_2.25rem_minmax(0,1fr)] items-start gap-x-3 border-b border-line/70 px-5 py-4 last:border-b-0 sm:grid-cols-[2.75rem_2.5rem_minmax(0,1fr)] sm:gap-x-4"
+              className="grid grid-cols-[2.25rem_2.25rem_minmax(0,1fr)] items-start gap-x-3.5 border-b border-line/70 px-5 py-4 last:border-b-0 sm:grid-cols-[2.5rem_2.5rem_minmax(0,1fr)] sm:gap-x-4 sm:px-6"
             >
-              <p className="text-center leading-none">
+              <p className="pt-0.5 text-center leading-none">
                 <span className="block text-[0.7rem] text-muted">{entry.month}</span>
-                <span className="mt-1 block font-display text-2xl tabular-nums">{entry.day}</span>
+                <span className="font-billing mt-1 block text-2xl">{entry.day}</span>
               </p>
               <DistroPoster distro={getDistro(entry.distro)} thumb />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <p className="font-medium">{entry.release}</p>
+                  <p className="font-semibold">{entry.release}</p>
                   <StarRating value={entry.rating} />
                 </div>
-                <p className="mt-1 text-sm leading-snug text-muted">{entry.review}</p>
+                <p className="mt-1 text-[0.9375rem] leading-snug text-muted">{entry.review}</p>
               </div>
             </li>
           ))}

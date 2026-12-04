@@ -2,106 +2,147 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CloneSnippet } from "@/components/clone-snippet";
 import { DiaryPreview } from "@/components/diary-preview";
-import { GitHubIcon, LogIcon, PenIcon, StarOutlineIcon } from "@/components/icons";
+import { GitHubIcon } from "@/components/icons";
 import { PosterWall } from "@/components/poster-wall";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { buttonPrimary, buttonSecondary } from "@/components/ui";
+import { StarRating } from "@/components/star-rating";
+import { buttonPrimary, buttonSecondary, textLink } from "@/components/ui";
 import { CONTRIBUTING_URL, ISSUES_URL, LICENSE_URL, REPO_URL } from "@/lib/site";
+
+// Every section shares one grammar on large screens: the headline owns the
+// left seven columns, supporting copy and actions sit in the right four or five.
+const container = "mx-auto w-full max-w-7xl px-5 sm:px-8";
+const splitRow = "grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-x-8";
+const leftCols = "lg:col-span-7";
+const rightCols = "lg:col-span-5 lg:col-start-8 xl:col-span-4 xl:col-start-9";
+const sectionHeading = "font-display text-[clamp(2.75rem,6.2vw,4.75rem)] leading-[0.92]";
+const lead = "text-[1.0625rem] leading-relaxed text-soft sm:text-lead";
 
 export default function Home() {
   return (
     <>
+      <SiteHeader />
+
       <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
         <PosterWall className="intro-wall -z-10" />
-        <SiteHeader />
 
-        <div className="intro-copy mx-auto mt-auto w-full max-w-7xl px-5 pt-40 pb-12 sm:px-8 sm:pb-16">
-          <h1 className="font-display max-w-[13ch] text-[clamp(3.25rem,min(11vw,13vh),8rem)] leading-[0.86]">
+        <div className={`intro-copy ${container} ${splitRow} mt-auto pt-48 pb-12 sm:pb-16 lg:pb-20`}>
+          <h1
+            className={`font-display ${leftCols} text-[length:clamp(3.4rem,15vw,5.75rem)] leading-[0.92] lg:leading-[0.9] sm:text-[length:clamp(5rem,11vw,7rem)] lg:text-[length:min(8vw,8.25rem,14vh)]`}
+          >
             Every distro you&apos;ve hopped through, logged.
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-fg/80 sm:text-xl">
-            distroboxd is a diary for Linux users. Log the distros you&apos;ve
-            installed, rate them out of five, and write the review you wish
-            you&apos;d read before flashing the ISO.
-          </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link href="/sign-up" className={buttonPrimary}>
-              Create account
-            </Link>
-            <a href={REPO_URL} className={buttonSecondary}>
-              <GitHubIcon className="size-[1.1rem]" />
-              View source on GitHub
-            </a>
+          <div className={`${rightCols} lg:pb-1.5`}>
+            <p className={`${lead} max-w-[38ch]`}>
+              distroboxd is a diary for Linux users. Log the distros you&apos;ve
+              installed, rate them out of five, and write the review you wish
+              you&apos;d read before flashing the ISO.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col">
+              <Link href="/sign-up" className={buttonPrimary}>
+                Create account
+              </Link>
+              <a href={REPO_URL} className={buttonSecondary}>
+                <GitHubIcon className="size-[1.1rem]" />
+                View source on GitHub
+              </a>
+            </div>
           </div>
         </div>
       </section>
 
       <main>
-        <section
-          aria-labelledby="diary-heading"
-          className="mx-auto grid w-full max-w-7xl gap-16 px-5 pt-16 pb-24 sm:px-8 sm:pt-24 sm:pb-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-20"
-        >
-          <div>
-            <h2
-              id="diary-heading"
-              className="font-display max-w-xl text-[clamp(2.6rem,6vw,4.5rem)] leading-[0.92] text-balance"
-            >
+        <section aria-labelledby="diary-heading" className={`${container} pt-20 pb-24 sm:pt-28 sm:pb-32`}>
+          <div className={splitRow}>
+            <h2 id="diary-heading" className={`${sectionHeading} ${leftCols}`}>
               Your distro-hopping, on the record.
             </h2>
-            <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
+            <p className={`${lead} ${rightCols} max-w-[40ch]`}>
               Every install has a story. Keep yours in one place, and read
               other people&apos;s before you reach for the next ISO.
             </p>
-            <ul className="mt-12 grid gap-8">
-              <Feature icon={<LogIcon />} color="text-tide" title="Log every install">
+          </div>
+
+          <div className="mt-14 grid gap-14 sm:mt-20 lg:grid-cols-12 lg:items-center lg:gap-x-8">
+            <DiaryPreview className={leftCols} />
+            <ul className={`${rightCols} divide-y divide-line border-y border-line`}>
+              <Feature sample={<DateSample />} title="Log every install">
                 Add a distro when you install it, with the date and the release
                 you ran.
               </Feature>
-              <Feature icon={<StarOutlineIcon />} color="text-ember" title="Rate it out of five">
-                Half stars included, for the release that was perfect apart
-                from the Wi‑Fi driver.
+              <Feature sample={<StarRating value={4.5} className="text-base" />} title="Rate it out of five">
+                Half stars included, for the release that was perfect apart from
+                the Wi‑Fi driver.
               </Feature>
-              <Feature icon={<PenIcon />} color="text-leaf" title="Write the review">
+              <Feature sample={<QuoteSample />} title="Write the review">
                 Say what the release notes didn&apos;t: what broke, what
                 surprised you, and whether you&apos;d go back.
               </Feature>
             </ul>
           </div>
-          <DiaryPreview />
         </section>
 
         <section aria-labelledby="source-heading" className="border-t border-line bg-panel/40">
-          <div className="mx-auto grid w-full max-w-7xl gap-12 px-5 py-24 sm:px-8 sm:py-28 lg:grid-cols-2 lg:items-center lg:gap-20">
-            <div>
-              <h2
-                id="source-heading"
-                className="font-display max-w-xl text-[clamp(2.6rem,6vw,4.5rem)] leading-[0.92] text-balance"
-              >
+          <div className={`${container} py-24 sm:py-32`}>
+            <div className={splitRow}>
+              <h2 id="source-heading" className={`${sectionHeading} ${leftCols}`}>
                 Open source, from the first commit.
               </h2>
-              <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">
-                distroboxd is{" "}
-                <a href={LICENSE_URL} className="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-ember">
-                  MIT-licensed
-                </a>{" "}
-                and built in public on GitHub. Read the code,{" "}
-                <a href={ISSUES_URL} className="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-ember">
+              <p className={`${lead} ${rightCols} max-w-[40ch]`}>
+                distroboxd is built in public on GitHub. Read the code,{" "}
+                <a href={ISSUES_URL} className={textLink}>
                   report a bug
-                </a>
-                , or pick up an issue. Pull requests are welcome.
+                </a>{" "}
+                or pick up an issue. Pull requests are welcome.
               </p>
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <a href={REPO_URL} className={buttonPrimary}>
-                  <GitHubIcon className="size-[1.1rem]" />
-                  nlortkipa/distroboxd
-                </a>
-                <a href={CONTRIBUTING_URL} className={buttonSecondary}>
-                  Read the contributing guide
-                </a>
+            </div>
+
+            <div className="mt-14 grid gap-12 sm:mt-20 lg:grid-cols-12 lg:items-start lg:gap-x-8">
+              <CloneSnippet className={leftCols} />
+              <div className={rightCols}>
+                <dl className="divide-y divide-line border-y border-line">
+                  <Fact term="License">
+                    <a href={LICENSE_URL} className={textLink}>
+                      MIT
+                    </a>
+                    . Use it, fork it, change it.
+                  </Fact>
+                  <Fact term="Built with">Next.js, TypeScript and Tailwind CSS</Fact>
+                  <Fact term="Workflow">Conventional Commit titles and CI on every pull request</Fact>
+                </dl>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col">
+                  <a href={REPO_URL} className={buttonPrimary}>
+                    <GitHubIcon className="size-[1.1rem]" />
+                    View source on GitHub
+                  </a>
+                  <a href={CONTRIBUTING_URL} className={buttonSecondary}>
+                    Contributing guide
+                  </a>
+                </div>
               </div>
             </div>
-            <CloneSnippet />
+          </div>
+        </section>
+
+        <section aria-labelledby="start-heading" className="border-t border-line">
+          <div className={`${container} ${splitRow} py-24 sm:py-32`}>
+            <h2 id="start-heading" className={`${sectionHeading} ${leftCols}`}>
+              What are you running right now?
+            </h2>
+            <div className={rightCols}>
+              <p className={`${lead} max-w-[36ch]`}>
+                Make it the first entry in your diary. It&apos;s free.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link href="/sign-up" className={buttonPrimary}>
+                  Create account
+                </Link>
+                <Link href="/sign-in" className={buttonSecondary}>
+                  Sign in
+                </Link>
+              </div>
+            </div>
           </div>
         </section>
       </main>
@@ -111,27 +152,39 @@ export default function Home() {
   );
 }
 
-function Feature({
-  icon,
-  color,
-  title,
-  children,
-}: {
-  icon: ReactNode;
-  color: string;
-  title: string;
-  children: ReactNode;
-}) {
+/** Each feature is introduced by the piece of the diary it describes. */
+function Feature({ sample, title, children }: { sample: ReactNode; title: string; children: ReactNode }) {
   return (
-    <li className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4">
-      <span
-        aria-hidden="true"
-        className={`row-span-2 grid size-10 place-items-center rounded-xl border border-line bg-panel text-xl ${color}`}
-      >
-        {icon}
-      </span>
-      <h3 className="font-medium">{title}</h3>
-      <p className="mt-1 max-w-md leading-relaxed text-muted">{children}</p>
+    <li className="grid grid-cols-[5.25rem_minmax(0,1fr)] gap-x-5 py-7">
+      <div aria-hidden="true" className="flex h-7 items-center">
+        {sample}
+      </div>
+      <div>
+        <h3 className="text-[1.0625rem] leading-7 font-semibold">{title}</h3>
+        <p className="mt-1.5 leading-relaxed text-muted">{children}</p>
+      </div>
     </li>
+  );
+}
+
+function DateSample() {
+  return (
+    <span className="flex items-baseline gap-1.5 leading-none">
+      <span className="text-xs text-muted">Nov</span>
+      <span className="font-billing text-2xl">28</span>
+    </span>
+  );
+}
+
+function QuoteSample() {
+  return <span className="font-display -mb-3 text-5xl leading-none text-soft">&ldquo;</span>;
+}
+
+function Fact({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-5 py-4">
+      <dt className="text-sm leading-6 text-muted">{term}</dt>
+      <dd className="leading-6 text-fg">{children}</dd>
+    </div>
   );
 }

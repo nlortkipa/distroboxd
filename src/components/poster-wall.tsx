@@ -4,26 +4,7 @@ import { DistroPoster } from "./distro-poster";
 
 const POSTERS_PER_COLUMN = 7;
 
-const SHADES = {
-  // Fades the wall into the page so the hero copy sits in shadow.
-  hero: [
-    "linear-gradient(to bottom, rgb(9 11 15 / 0.8) 0%, rgb(9 11 15 / 0.15) 15%, rgb(9 11 15 / 0.3) 32%, rgb(9 11 15 / 0.9) 58%, var(--color-ink) 78%)",
-    "radial-gradient(80% 65% at 0% 100%, rgb(9 11 15 / 0.85) 25%, transparent 75%)",
-    "radial-gradient(120% 80% at 50% 10%, transparent 35%, rgb(9 11 15 / 0.9) 100%)",
-  ],
-  // Side panel on the auth screens: melts into the form column on the left.
-  panel: [
-    "linear-gradient(to right, var(--color-ink) 0%, rgb(9 11 15 / 0.6) 22%, transparent 55%)",
-    "linear-gradient(to top, var(--color-ink) 4%, rgb(9 11 15 / 0.75) 32%, transparent 62%)",
-    "linear-gradient(to bottom, rgb(9 11 15 / 0.6) 0%, transparent 25%)",
-  ],
-  // Short band above the form on small screens.
-  strip: [
-    "linear-gradient(to bottom, rgb(9 11 15 / 0.75) 0%, rgb(9 11 15 / 0.45) 30%, var(--color-ink) 92%)",
-  ],
-} as const;
-
-type Variant = keyof typeof SHADES;
+type Variant = "hero" | "panel" | "strip";
 
 /**
  * A tilted wall of distro posters drifting in alternating directions and
@@ -71,10 +52,7 @@ export function PosterWall({
           </div>
         ))}
       </div>
-      <div
-        className="poster-wall__shade"
-        style={{ background: SHADES[variant].join(",") }}
-      />
+      <div className={`poster-wall__shade poster-wall__shade--${variant}`} />
     </div>
   );
 }

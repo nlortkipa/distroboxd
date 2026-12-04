@@ -1,28 +1,41 @@
 import Link from "next/link";
-import { CONTRIBUTING_URL, LICENSE_URL, REPO_URL } from "@/lib/site";
-import { GitHubIcon } from "./icons";
+import { CONTRIBUTING_URL, ISSUES_URL, LICENSE_URL, REPO_URL } from "@/lib/site";
 import { LogoLink } from "./logo";
+
+const footerLink = "inline-flex h-10 items-center text-sm text-muted transition-colors hover:text-fg";
 
 export function SiteFooter() {
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <div className="space-y-3">
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 pt-12 pb-8 sm:px-8 lg:grid-cols-12 lg:gap-x-8">
+        <div className="lg:col-span-7">
           <LogoLink height={26} />
-          <p className="text-sm text-muted">Free and open source under the MIT license.</p>
+          <p className="mt-2 max-w-[32ch] text-sm text-muted">
+            A diary for every Linux distro you&apos;ve hopped through. Released
+            under the MIT License.
+          </p>
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted">
-          <a href={REPO_URL} className="inline-flex items-center gap-2 transition-colors hover:text-fg">
-            <GitHubIcon /> Source code
+        <nav
+          aria-label="Footer"
+          className="grid grid-cols-2 gap-x-8 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-2 lg:col-start-8 xl:col-span-4 xl:col-start-9"
+        >
+          <a href={REPO_URL} className={footerLink}>
+            Source on GitHub
           </a>
-          <a href={CONTRIBUTING_URL} className="transition-colors hover:text-fg">
+          <a href={CONTRIBUTING_URL} className={footerLink}>
             Contributing
           </a>
-          <a href={LICENSE_URL} className="transition-colors hover:text-fg">
+          <a href={ISSUES_URL} className={footerLink}>
+            Report a bug
+          </a>
+          <a href={LICENSE_URL} className={footerLink}>
             License
           </a>
-          <Link href="/sign-in" className="transition-colors hover:text-fg">
+          <Link href="/sign-in" className={footerLink}>
             Sign in
+          </Link>
+          <Link href="/sign-up" className={footerLink}>
+            Create account
           </Link>
         </nav>
       </div>

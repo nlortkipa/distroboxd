@@ -42,7 +42,7 @@ export function TextField({
   return (
     <div className={className}>
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-medium text-fg">
+        <label htmlFor={id} className="text-[0.9375rem] font-medium text-fg">
           {label}
         </label>
         {labelAside}
@@ -97,7 +97,7 @@ export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
           onClick={() => setVisible((v) => !v)}
           aria-label="Show password"
           aria-pressed={visible}
-          className="grid size-9 place-items-center rounded-lg text-lg text-muted transition-colors hover:bg-raised hover:text-fg"
+          className="grid size-10 place-items-center rounded-lg text-lg text-muted transition-colors hover:bg-raised hover:text-fg"
         >
           {visible ? <EyeOffIcon /> : <EyeIcon />}
         </button>
@@ -113,7 +113,7 @@ export function SubmitButton({ children, pendingLabel }: { children: ReactNode; 
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ember font-semibold text-ink transition-colors hover:bg-ember-soft disabled:cursor-wait disabled:opacity-75"
+      className="mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ember font-semibold text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-ember-soft active:scale-[0.98] disabled:cursor-wait disabled:opacity-75"
     >
       {pending && <SpinnerIcon />}
       {pending ? pendingLabel : children}
@@ -126,7 +126,7 @@ export function FormNotice({ state }: { state: FormState }) {
   return (
     <div aria-live="polite">
       {state.status === "unavailable" && state.message && (
-        <div className="flex gap-3 rounded-xl border border-tide/30 bg-tide/10 p-4 text-sm leading-relaxed">
+        <div className="flex gap-3 rounded-2xl border border-tide/30 bg-tide/10 p-4 text-sm leading-relaxed">
           <InfoIcon className="mt-0.5 shrink-0 text-lg text-tide" />
           <p>
             <span className="text-fg">{state.message}</span>{" "}

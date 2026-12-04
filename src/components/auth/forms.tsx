@@ -36,7 +36,7 @@ export function SignInForm() {
         labelAside={
           <Link
             href="/forgot-password"
-            className="text-sm text-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
+            className="-my-2 inline-flex min-h-10 items-center text-sm text-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
           >
             Forgot password?
           </Link>

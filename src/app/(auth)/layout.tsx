@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <PosterWall variant="strip" columns={7} className="intro-wall" />
         </div>
 
-        <header className="px-5 py-5 sm:px-10">
+        <header className="px-5 py-3 sm:px-10 sm:py-4">
           <LogoLink />
         </header>
 
@@ -21,19 +21,22 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </main>
 
         <footer className="px-5 pb-6 sm:px-10">
-          <a
-            href={REPO_URL}
-            className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-fg"
-          >
-            <GitHubIcon />
-            distroboxd is open source. View the code on GitHub.
-          </a>
+          <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
+            distroboxd is open source.
+            <a
+              href={REPO_URL}
+              className="inline-flex min-h-10 items-center gap-1.5 font-medium text-soft transition-colors hover:text-fg"
+            >
+              <GitHubIcon />
+              View source on GitHub
+            </a>
+          </p>
         </footer>
       </div>
 
       <aside className="relative hidden overflow-hidden border-l border-line/60 lg:sticky lg:top-0 lg:block lg:h-svh">
         <PosterWall variant="panel" columns={8} className="intro-wall" />
-        <p className="font-display absolute right-12 bottom-12 left-12 max-w-[11ch] text-[clamp(3rem,5vw,5rem)] leading-[0.88] text-fg">
+        <p className="font-display absolute right-12 bottom-12 left-12 max-w-[11ch] text-[clamp(3rem,5vw,5rem)] leading-[0.9] text-fg">
           Which of these have you run?
         </p>
       </aside>

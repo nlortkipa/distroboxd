@@ -1,22 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Hubot_Sans, Mona_Sans } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Mona Sans carries all reading text; its width axis gives the condensed cut
+// used for headlines. Hubot Sans, its mechanical sibling, sets poster titles
+// and numerals so the decorative wall never competes with the headline.
+const monaSans = Mona_Sans({
+  variable: "--font-mona",
   subsets: ["latin"],
+  axes: ["wdth"],
+});
+
+const hubotSans = Hubot_Sans({
+  variable: "--font-hubot",
+  subsets: ["latin"],
+  axes: ["wdth"],
+  preload: false,
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-});
-
-// Variable width axis lets headlines run condensed like film-poster billing.
-const archivo = Archivo({
-  variable: "--font-archivo",
-  subsets: ["latin"],
-  axes: ["wdth"],
 });
 
 const description =
@@ -45,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${archivo.variable} h-full antialiased`}
+      className={`${monaSans.variable} ${hubotSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
