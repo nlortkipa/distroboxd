@@ -13,13 +13,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Required check on main. Add lint / typecheck / test / build steps here
-  # once there is source code.
+  # Required check on main.
   ci:
     name: ci
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build
+
       - name: Lint GitHub workflows
         run: |
           bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)

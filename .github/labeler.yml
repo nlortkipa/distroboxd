@@ -6,3 +6,15 @@
 "area: ci":
   - changed-files:
       - any-glob-to-any-file: [".github/**"]
+
+"area: web":
+  - changed-files:
+      - any-glob-to-any-file: ["src/app/**/page.tsx", "src/app/**/layout.tsx", "src/components/**", "src/**/*.css", "public/**"]
+
+"area: api":
+  - changed-files:
+      - any-glob-to-any-file: ["src/app/api/**"]
+
+"area: deps":
+  - changed-files:
+      - any-glob-to-any-file: ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]
