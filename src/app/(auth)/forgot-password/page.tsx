@@ -10,7 +10,7 @@ export default function ForgotPasswordPage() {
   return (
     <>
       <AuthHeading title="Reset your password">
-        Enter the email you signed up with and we&apos;ll send you a link to
+        Enter the email you signed up with and we&apos;ll send you a code to
         choose a new password.
       </AuthHeading>
       <ForgotPasswordForm />

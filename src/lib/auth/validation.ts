@@ -6,7 +6,7 @@ export const PASSWORD_MAX = 128;
 // Deliberately loose: one @, something on each side, a dot in the domain.
 // Real verification happens by sending an email.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const USERNAME_RE = /^[a-z0-9_]+$/;
+export const USERNAME_RE = /^[a-z0-9_]+$/;
 
 export function readString(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -39,3 +39,9 @@ export function validateNewPassword(password: string): string | undefined {
     return `Use at most ${PASSWORD_MAX} characters.`;
   }
 }
+
+export function validateCode(code: string): string | undefined {
+  if (!code) return "Enter the code from the email.";
+  if (!/^\d{6}$/.test(code)) return "The code is the 6 digits from the email.";
+}
+

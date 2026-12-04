@@ -17,5 +17,13 @@ reviews:
         Check for workflow security issues: checking out or running PR code under
         pull_request_target, untrusted input (titles, branch names, bodies) interpolated
         into run steps, and permissions broader than needed.
+    - path: "drizzle/**/*.sql"
+      instructions: >-
+        These migrations run against the production database automatically when the
+        PR merges. Flag anything that loses data (DROP TABLE/COLUMN, type changes that
+        truncate, DELETE/UPDATE without a WHERE clause), renames that drizzle-kit may
+        have generated as drop-and-add, NOT NULL columns added without a default to
+        tables that may have rows, and statements that lock large tables for long.
+        Data changes should be idempotent where possible.
 chat:
   auto_reply: true

@@ -17,8 +17,31 @@ jobs:
   ci:
     name: ci
     runs-on: ubuntu-latest
+
+    # Throwaway database for checking migrations. Same major version as production.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: distroboxd
+          POSTGRES_PASSWORD: distroboxd
+          POSTGRES_DB: distroboxd
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U distroboxd -d distroboxd"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+
+    env:
+      DATABASE_URL: postgres://distroboxd:distroboxd@localhost:5432/distroboxd
+
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The base branch is needed to check that merged migrations weren't edited.
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
         with:
@@ -31,6 +54,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+
+      - name: Apply all migrations to an empty database
+        run: pnpm db:migrate
+
+      - name: Check migrations match src/db/schema.ts
+        run: |
+          pnpm db:check
+          pnpm db:generate
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            git status --porcelain drizzle
+            echo "::error::src/db/schema.ts has changes without a migration. Run 'pnpm db:generate' and commit the files in drizzle/."
+            exit 1
+          fi
+
+      - name: Check merged migrations weren't edited and new ones come last
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/check-migrations.mts "origin/$BASE_REF"
+
       - run: pnpm build
 
       - name: Lint GitHub workflows

@@ -14,6 +14,10 @@ Thanks for helping out! This is how changes get from your branch to a release.
    - **AI review**: [CodeRabbit](https://coderabbit.ai) posts a summary and review comments. Reply to it with `@coderabbitai` to ask questions. Resolve or answer its comments before merge.
 5. A maintainer reviews and **squash-merges**. The PR title becomes the commit message on `main`.
 
+## Database changes
+
+New tables, columns and changes to production data are SQL migrations in `drizzle/`, reviewed like any other code and applied automatically on deploy. See [docs/database.md](docs/database.md).
+
 ## PR titles
 
 ```

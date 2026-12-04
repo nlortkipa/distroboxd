@@ -2,10 +2,18 @@
 
 import Link from "next/link";
 import { useActionState, useRef } from "react";
-import { requestPasswordReset, signIn, signUp } from "@/lib/auth/actions";
+import {
+  requestPasswordReset,
+  resendCode,
+  resetPassword,
+  signIn,
+  signUp,
+  verifyEmail,
+} from "@/lib/auth/actions";
 import { initialFormState } from "@/lib/auth/form-state";
 import { PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN } from "@/lib/auth/validation";
 import {
+  CodeField,
   FormNotice,
   PasswordField,
   SubmitButton,
@@ -124,7 +132,97 @@ export function ForgotPasswordForm() {
         defaultValue={state.values?.email}
         error={fieldError("email")}
       />
-      <SubmitButton pending={pending} pendingLabel="Sending reset link…">Send reset link</SubmitButton>
+      <SubmitButton pending={pending} pendingLabel="Sending code…">Send code</SubmitButton>
+    </form>
+  );
+}
+
+const emailFieldProps = {
+  name: "email",
+  type: "email",
+  label: "Email",
+  inputMode: "email",
+  autoComplete: "email",
+  autoCapitalize: "none",
+  spellCheck: false,
+} as const;
+
+/**
+ * The email a code was sent to. When the page knows it (from the link it was
+ * sent to) it's a hidden input; otherwise the user types it.
+ */
+function CodeEmailField({ email, state }: { email?: string; state: { error?: string; value?: string } }) {
+  if (email) return <input type="hidden" name="email" value={email} />;
+  return <TextField {...emailFieldProps} defaultValue={state.value} error={state.error} />;
+}
+
+export function VerifyEmailForm({ email }: { email?: string }) {
+  const [state, action, pending] = useActionState(verifyEmail, initialFormState);
+  const ref = useRef<HTMLFormElement>(null);
+  useFocusFirstError(ref, state);
+  const { fieldError, onChange } = useFieldErrors(state);
+  const onSubmit = useSubmitWithoutReset(action);
+
+  return (
+    <form ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
+      <FormNotice state={state} />
+      <CodeEmailField email={email} state={{ error: fieldError("email"), value: state.values?.email }} />
+      <CodeField autoFocus defaultValue={state.values?.code} error={fieldError("code")} />
+      <SubmitButton pending={pending} pendingLabel="Verifying…">Verify email</SubmitButton>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({ email }: { email?: string }) {
+  const [state, action, pending] = useActionState(resetPassword, initialFormState);
+  const ref = useRef<HTMLFormElement>(null);
+  useFocusFirstError(ref, state);
+  const { fieldError, onChange } = useFieldErrors(state);
+  const onSubmit = useSubmitWithoutReset(action);
+
+  return (
+    <form ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
+      <FormNotice state={state} />
+      <CodeEmailField email={email} state={{ error: fieldError("email"), value: state.values?.email }} />
+      <CodeField autoFocus defaultValue={state.values?.code} error={fieldError("code")} />
+      <PasswordField
+        name="password"
+        label="New password"
+        autoComplete="new-password"
+        error={fieldError("password")}
+        hint={`At least ${PASSWORD_MIN} characters.`}
+      />
+      <SubmitButton pending={pending} pendingLabel="Saving…">Save new password</SubmitButton>
+    </form>
+  );
+}
+
+/** "Send a new code" link-style button for the verify and reset pages. */
+export function ResendCodeForm({
+  email,
+  purpose,
+}: {
+  email: string;
+  purpose: "email-verification" | "forget-password";
+}) {
+  const [state, action, pending] = useActionState(resendCode, initialFormState);
+
+  return (
+    <form action={action} className="grid gap-3">
+      <input type="hidden" name="email" value={email} />
+      <input type="hidden" name="purpose" value={purpose} />
+      <p className="text-[0.9375rem] text-muted">
+        Didn&apos;t get it? Check your spam folder, or{" "}
+        <button
+          type="submit"
+          disabled={pending}
+          className="font-medium text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ember disabled:cursor-wait disabled:opacity-60"
+        >
+          {pending ? "sending…" : "send a new code"}
+        </button>
+        .
+      </p>
+      <FormNotice state={state} />
     </form>
   );
 }

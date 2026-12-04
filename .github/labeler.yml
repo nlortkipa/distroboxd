@@ -18,3 +18,11 @@
 "area: deps":
   - changed-files:
       - any-glob-to-any-file: ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]
+
+"area: database":
+  - changed-files:
+      - any-glob-to-any-file: ["drizzle/**", "src/db/**", "drizzle.config.ts", "scripts/migrate.mts"]
+
+"area: auth":
+  - changed-files:
+      - any-glob-to-any-file: ["src/lib/auth/**", "src/lib/email/**", "src/app/(auth)/**", "src/components/auth/**"]

@@ -22,3 +22,4 @@ Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
 - [ ] Title follows Conventional Commits
 - [ ] Tests added or updated (if applicable)
 - [ ] Docs updated (if applicable)
+- [ ] Database changes come with a migration in `drizzle/` (see docs/database.md)

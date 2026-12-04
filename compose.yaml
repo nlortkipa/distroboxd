@@ -1,0 +1,23 @@
+# Local Postgres for development: `pnpm db:up`.
+# Matches the major version of the production database (Neon, Postgres 17).
+name: distroboxd
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: distroboxd
+      POSTGRES_PASSWORD: distroboxd
+      POSTGRES_DB: distroboxd
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U distroboxd -d distroboxd"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres-data:

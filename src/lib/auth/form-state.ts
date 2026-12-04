@@ -3,8 +3,10 @@ export type FormStatus =
   | "idle"
   /** Input failed validation; see `fieldErrors`. */
   | "invalid"
-  /** Input was valid but accounts aren't live yet, so nothing happened. */
-  | "unavailable";
+  /** Input was valid but the request failed; see `message`. */
+  | "error"
+  /** The request worked and the user stays on the page; see `message`. */
+  | "success";
 
 export type FormState<Field extends string = string> = {
   status: FormStatus;

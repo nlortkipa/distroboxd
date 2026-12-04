@@ -20,17 +20,26 @@
 
 ## Stack
 
-[Next.js](https://nextjs.org) (App Router, TypeScript) with Route Handlers deployed as Vercel Functions, Tailwind CSS, pnpm.
+[Next.js](https://nextjs.org) (App Router, TypeScript) on Vercel, Tailwind CSS, pnpm. Postgres ([Neon](https://neon.com) in production) with [Drizzle](https://orm.drizzle.team), accounts with [Better Auth](https://better-auth.com).
 
 ## Development
 
+You need Node.js 24+, pnpm and Docker (or Podman with `podman-docker`).
+
 ```bash
 pnpm install
-pnpm dev        # http://localhost:3000
+pnpm db:up        # Postgres in Docker
+pnpm db:migrate   # create the tables
+pnpm dev          # http://localhost:3000
 pnpm lint
 pnpm typecheck
 pnpm build
 ```
+
+No `.env` file is needed for local development. Emails aren't sent: sign-up and password reset codes are printed in the `pnpm dev` terminal. See [`.env.example`](.env.example) for what can be configured.
+
+- [Database](docs/database.md): schema changes, data changes and how they reach production.
+- [Email](docs/email.md): how emails are sent and which providers work.
 
 Preview deployments are disabled. Every merge to `main` deploys to production at https://distroboxd.vercel.app.
 

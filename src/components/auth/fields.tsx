@@ -11,8 +11,7 @@ import {
   type RefObject,
 } from "react";
 import type { FormState } from "@/lib/auth/form-state";
-import { REPO_URL } from "@/lib/site";
-import { AlertIcon, EyeIcon, EyeOffIcon, InfoIcon, SpinnerIcon } from "../icons";
+import { AlertIcon, CheckIcon, EyeIcon, EyeOffIcon, SpinnerIcon } from "../icons";
 
 const inputBase =
   "h-12 w-full rounded-xl border bg-panel px-4 text-base text-fg placeholder:text-muted/60 transition-[border-color,box-shadow] duration-150 outline-none focus:ring-4 focus-visible:outline-none";
@@ -137,24 +136,45 @@ export function SubmitButton({
 
 /** Form-level message. Field errors are shown next to their inputs instead. */
 export function FormNotice({ state }: { state: FormState }) {
+  const show = (state.status === "error" || state.status === "success") && state.message;
+  const isError = state.status === "error";
+
   return (
     <div aria-live="polite">
-      {state.status === "unavailable" && state.message && (
-        <div className="flex gap-3 rounded-2xl border border-tide/30 bg-tide/10 p-4 text-sm leading-relaxed">
-          <InfoIcon className="mt-0.5 shrink-0 text-lg text-tide" />
-          <p>
-            <span className="text-fg">{state.message}</span>{" "}
-            <span className="text-muted">
-              distroboxd is still being built.{" "}
-              <a href={REPO_URL} className="font-medium text-tide underline underline-offset-4">
-                Follow progress on GitHub
-              </a>
-              .
-            </span>
-          </p>
+      {show && (
+        <div
+          className={`flex gap-3 rounded-2xl border p-4 text-sm leading-relaxed ${
+            isError ? "border-danger/40 bg-danger/10" : "border-leaf/30 bg-leaf/10"
+          }`}
+        >
+          {isError ? (
+            <AlertIcon className="mt-0.5 shrink-0 text-lg text-danger" />
+          ) : (
+            <CheckIcon className="mt-0.5 shrink-0 text-lg text-leaf" />
+          )}
+          <p className="text-fg">{state.message}</p>
         </div>
       )}
     </div>
+  );
+}
+
+/** Six-digit code from an email. Spaces are allowed and stripped on the server. */
+export function CodeField(props: Omit<FieldProps, "label" | "name"> & { label?: string }) {
+  return (
+    <TextField
+      name="code"
+      label="Code"
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      autoCapitalize="none"
+      autoCorrect="off"
+      spellCheck={false}
+      maxLength={7}
+      placeholder="123456"
+      className="[&_input]:font-mono [&_input]:text-lg [&_input]:tracking-[0.3em]"
+      {...props}
+    />
   );
 }
 

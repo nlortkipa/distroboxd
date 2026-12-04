@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { signOut } from "@/lib/auth/actions";
+import { getSession } from "@/lib/auth/session";
 import { REPO_URL } from "@/lib/site";
 import { GitHubIcon } from "./icons";
 import { LogoLink } from "./logo";
@@ -19,14 +22,43 @@ export function SiteHeader() {
             <GitHubIcon className="size-[1.15rem]" />
             <span className="sr-only sm:not-sr-only">GitHub</span>
           </a>
-          <Link href="/sign-in" className={`${navLink} text-fg hover:text-ember`}>
-            Sign in
-          </Link>
-          <Link href="/sign-up" className={`${buttonSmall} max-sm:hidden`}>
-            Create account
-          </Link>
+          {/* Static shell shows the signed-out links; the session streams in. */}
+          <Suspense fallback={<GuestLinks />}>
+            <AccountLinks />
+          </Suspense>
         </nav>
       </div>
     </header>
+  );
+}
+
+function GuestLinks() {
+  return (
+    <>
+      <Link href="/sign-in" className={`${navLink} text-fg hover:text-ember`}>
+        Sign in
+      </Link>
+      <Link href="/sign-up" className={`${buttonSmall} max-sm:hidden`}>
+        Create account
+      </Link>
+    </>
+  );
+}
+
+async function AccountLinks() {
+  const session = await getSession();
+  if (!session) return <GuestLinks />;
+
+  return (
+    <>
+      <span className={`${navLink} max-w-[12ch] truncate text-fg max-sm:hidden`}>
+        @{session.user.username ?? session.user.name}
+      </span>
+      <form action={signOut}>
+        <button type="submit" className={`${navLink} text-soft hover:text-fg`}>
+          Sign out
+        </button>
+      </form>
+    </>
   );
 }
