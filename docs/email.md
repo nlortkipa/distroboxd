@@ -1,6 +1,6 @@
 # Email
 
-The app sends two emails: a 6-digit code to verify a new account, and a heads-up when someone tries to sign up with an email that already has an account. Code is in [`src/lib/email/`](../src/lib/email).
+The app sends one email: a 6-digit code to verify a new account. Code is in [`src/lib/email/`](../src/lib/email).
 
 ## Development
 

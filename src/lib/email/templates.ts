@@ -43,24 +43,3 @@ export function verificationCodeEmail(to: string, code: string, minutes: number)
     ),
   };
 }
-
-/** Sent when someone signs up with an email that already has an account. */
-export function existingAccountEmail(to: string, username: string | null | undefined, appUrl: string): Email {
-  const handle = username ? ` (@${username})` : "";
-  return {
-    to,
-    subject: `You already have a ${SITE} account`,
-    text: [
-      `Someone just tried to create a ${SITE} account with this email address, but you already have one${handle}.`,
-      "",
-      `Sign in: ${appUrl}/sign-in`,
-      "",
-      "If this wasn't you, you can ignore this email.",
-    ].join("\n"),
-    html: layout([
-      `Someone just tried to create a ${SITE} account with this email address, but you already have one${escapeHtml(handle)}.`,
-      `<a href="${appUrl}/sign-in" style="color:#0969da">Sign in</a>.`,
-      "If this wasn't you, you can ignore this email.",
-    ]),
-  };
-}

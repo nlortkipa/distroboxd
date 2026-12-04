@@ -111,6 +111,15 @@ export async function signIn(
   redirect("/");
 }
 
+async function emailHasAccount(email: string) {
+  const [row] = await getDb()
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+  return Boolean(row);
+}
+
 async function emailForUsername(username: string) {
   const [row] = await getDb()
     .select({ email: users.email })
@@ -151,9 +160,16 @@ export async function signUp(
   ]);
   if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter), values };
 
+  if (await emailHasAccount(email)) {
+    return {
+      status: "invalid",
+      fieldErrors: { email: "An account with this email already exists. Sign in instead." },
+      values,
+    };
+  }
+
   try {
-    // Sends the verification code. If the email already has an account this
-    // still "succeeds", and the owner gets a heads-up email instead.
+    // Creates the account and sends the verification code.
     await getAuth().api.signUpEmail({
       body: { name: username, username, email, password },
       headers: await headers(),

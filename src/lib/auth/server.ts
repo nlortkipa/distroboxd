@@ -6,10 +6,7 @@ import { emailOTP, username } from "better-auth/plugins";
 import { getDb, schema } from "@/db";
 import { appUrl } from "@/lib/app-url";
 import { sendEmail } from "@/lib/email/send";
-import {
-  existingAccountEmail,
-  verificationCodeEmail,
-} from "@/lib/email/templates";
+import { verificationCodeEmail } from "@/lib/email/templates";
 import { CODE_LENGTH, CODE_TTL_MINUTES } from "./config";
 import { PASSWORD_MAX, PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN, USERNAME_RE } from "./validation";
 
@@ -46,13 +43,6 @@ function createAuth() {
       requireEmailVerification: true,
       minPasswordLength: PASSWORD_MIN,
       maxPasswordLength: PASSWORD_MAX,
-      // Someone signed up with an email that already has an account. The sign-up
-      // looks successful either way so it can't be used to discover accounts;
-      // the real owner gets a heads-up instead of a code.
-      onExistingUserSignUp: async ({ user }) => {
-        const handle = (user as { username?: string | null }).username;
-        await sendEmail(existingAccountEmail(user.email, handle, appUrl()));
-      },
     },
     emailVerification: {
       // Signing in to an unverified account sends a fresh code.
