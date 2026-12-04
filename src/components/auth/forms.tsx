@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   resendVerificationCode,
   signIn,
@@ -136,34 +136,50 @@ export function VerifyEmailForm({ email }: { email?: string }) {
   );
 }
 
+const RESEND_COOLDOWN_SECONDS = 30;
+
 /**
- * "Send a new code" link-style button for the verify page. Its result is a
- * line of text in place, not a notice box.
+ * "Send a new code" link for the verify page. After a send it's replaced by a
+ * short countdown, then comes back.
  */
 export function ResendCodeForm({ email }: { email: string }) {
   const [state, action, pending] = useActionState(resendVerificationCode, initialFormState);
-  const sent = state.status === "success";
-  const failed = state.status === "error" || state.status === "invalid";
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [handled, setHandled] = useState(state);
+
+  // Start the countdown once per successful send.
+  if (state !== handled) {
+    setHandled(state);
+    if (state.status === "success") setSecondsLeft(RESEND_COOLDOWN_SECONDS);
+  }
+
+  useEffect(() => {
+    if (secondsLeft <= 0) return;
+    const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [secondsLeft]);
+
+  const error = state.status === "error" || state.status === "invalid" ? state.message : undefined;
 
   return (
     <form action={action}>
       <input type="hidden" name="email" value={email} />
       <p aria-live="polite" className="text-[0.9375rem] text-muted">
-        {failed ? (
-          <span className="text-danger">{state.message ?? "Couldn't send a new code."} </span>
-        ) : sent ? (
-          "New code sent. "
+        {secondsLeft > 0 ? (
+          <>New code sent. You can send another in {secondsLeft}s.</>
         ) : (
-          "Didn't get it? Check your spam folder, or "
+          <>
+            {error ? <span className="text-danger">{error} </span> : "Didn't get it? Check your spam folder, or "}
+            <button
+              type="submit"
+              disabled={pending}
+              className="font-medium text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ember disabled:cursor-wait disabled:opacity-60"
+            >
+              {pending ? "sending…" : "send a new code"}
+            </button>
+            .
+          </>
         )}
-        <button
-          type="submit"
-          disabled={pending}
-          className="font-medium text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ember disabled:cursor-wait disabled:opacity-60"
-        >
-          {pending ? "Sending…" : sent || failed ? "Send again" : "send a new code"}
-        </button>
-        {!sent && !failed && "."}
       </p>
     </form>
   );
