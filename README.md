@@ -32,7 +32,7 @@ pnpm typecheck
 pnpm build
 ```
 
-Every PR gets a Vercel preview deployment. Every merge to `main` deploys to production at https://distroboxd.vercel.app.
+Preview deployments are disabled. Every merge to `main` deploys to production at https://distroboxd.vercel.app.
 
 ## Contributing
 
