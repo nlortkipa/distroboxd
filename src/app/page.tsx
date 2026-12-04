@@ -32,12 +32,11 @@ export default function Home() {
           className={`intro-copy hero-copy ${container} my-auto flex flex-col items-center py-12 text-center sm:py-16`}
         >
           <h1 className="font-display text-[length:clamp(2.5rem,11vw,3.5rem)] leading-[1.06] sm:text-[length:clamp(3.5rem,8vw,4.5rem)] lg:text-[length:min(5.6vw,6.25rem,11.5vh)] lg:leading-[1.04]">
-            Every distro you&apos;ve hopped through, logged.
+            Letterboxd, but for Linux distros.
           </h1>
-          <p className={`${lead} mt-5 max-w-[36ch] sm:mt-6 sm:max-w-[46ch]`}>
-            distroboxd is a diary for Linux users. Log the distros you&apos;ve
-            installed, rate them out of five, and write the review you wish
-            you&apos;d read before flashing the ISO.
+          <p className={`${lead} mt-5 max-w-[36ch] text-balance sm:mt-6 sm:max-w-[46ch]`}>
+            Log what you&apos;ve run, rate it, and read reviews before your
+            next ISO.
           </p>
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row lg:mt-10">
             <Link href="/sign-up" className={buttonPrimary}>
