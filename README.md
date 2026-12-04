@@ -1,12 +1,26 @@
-# distroboxd
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/horizontal-dark.svg">
+    <img src="assets/logo/horizontal-light.svg" alt="distroboxd" width="420">
+  </picture>
+</p>
 
-Live at https://distroboxd.vercel.app
+<p align="center">
+  <b>Letterboxd for Linux distros.</b><br>
+  Log, rate, and review every distro you've hopped through.
+</p>
+
+<p align="center">
+  <a href="https://distroboxd.vercel.app"><img alt="Live" src="https://img.shields.io/badge/live-distroboxd.vercel.app-1FD67A"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3FB8F0"></a>
+  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-FF8A1F"></a>
+</p>
+
+---
 
 ## Stack
 
-- [Next.js](https://nextjs.org) (App Router, TypeScript) for the frontend
-- Next.js Route Handlers (`src/app/api/**/route.ts`) for the backend, deployed as Vercel Functions
-- Tailwind CSS, pnpm
+[Next.js](https://nextjs.org) (App Router, TypeScript) with Route Handlers deployed as Vercel Functions, Tailwind CSS, pnpm.
 
 ## Development
 
@@ -18,12 +32,12 @@ pnpm typecheck
 pnpm build
 ```
 
-## Deployments
+Every PR gets a Vercel preview deployment. Every merge to `main` deploys to production at https://distroboxd.vercel.app.
 
-The repo is connected to Vercel:
+## Contributing
 
-- every PR gets a preview deployment, linked in the PR
-- every merge to `main` deploys to production at https://distroboxd.vercel.app
-- you can also redeploy from the Vercel dashboard (Deployments, then Redeploy)
+PRs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and PR title format.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the PR workflow.
+## License
+
+[MIT](LICENSE)
