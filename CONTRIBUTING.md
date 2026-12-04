@@ -41,3 +41,5 @@ Add `!` after the type for breaking changes: `feat!: drop support for docker < 2
 ## Reporting security issues
 
 Do not open a public issue. See [SECURITY.md](SECURITY.md).
+
+<!-- automation test -->
