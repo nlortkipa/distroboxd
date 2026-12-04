@@ -3,8 +3,8 @@ import { Geist_Mono, Hubot_Sans, Mona_Sans } from "next/font/google";
 import "./globals.css";
 
 // Mona Sans carries all reading text; its width axis gives the condensed cut
-// used for headlines. Hubot Sans, its mechanical sibling, sets poster titles
-// and numerals so the decorative wall never competes with the headline.
+// used for headlines. Hubot Sans, its mechanical sibling, sets dates and
+// years with condensed tabular figures.
 const monaSans = Mona_Sans({
   variable: "--font-mona",
   subsets: ["latin"],

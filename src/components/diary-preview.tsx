@@ -1,5 +1,5 @@
 import { getDistro } from "@/lib/distros";
-import { DistroPoster } from "./distro-poster";
+import { DistroCover } from "./distro-cover";
 import { StarRating } from "./star-rating";
 
 const ENTRIES = [
@@ -71,7 +71,7 @@ export function DiaryPreview({ className = "" }: { className?: string }) {
                 <span className="block text-[0.7rem] text-muted">{entry.month}</span>
                 <span className="font-billing mt-1 block text-2xl">{entry.day}</span>
               </p>
-              <DistroPoster distro={getDistro(entry.distro)} thumb />
+              <DistroCover distro={getDistro(entry.distro)} thumb />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <p className="font-semibold">{entry.release}</p>

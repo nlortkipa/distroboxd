@@ -1,16 +1,16 @@
 import type { CSSProperties } from "react";
 import { DISTROS } from "@/lib/distros";
-import { DistroPoster } from "./distro-poster";
+import { DistroCover } from "./distro-cover";
 
-const POSTERS_PER_COLUMN = 7;
+const COVERS_PER_COLUMN = 7;
 
 type Variant = "hero" | "panel" | "strip";
 
 /**
- * A tilted wall of distro posters drifting in alternating directions and
+ * A tilted wall of distro covers drifting in alternating directions and
  * fading into the page background. Purely decorative.
  */
-export function PosterWall({
+export function DistroWall({
   variant = "hero",
   columns = 11,
   className = "",
@@ -19,25 +19,19 @@ export function PosterWall({
   columns?: number;
   className?: string;
 }) {
-  // 29 distros and a step of 3 inside a column, 4 between columns, means no
-  // poster repeats within a column or appears in two neighbouring columns.
+  // 31 distros (a prime) with a step of 3 inside a column and 4 between
+  // columns: no cover repeats within a column or in two neighbouring columns.
   const cols = Array.from({ length: columns }, (_, i) =>
-    Array.from(
-      { length: POSTERS_PER_COLUMN },
-      (_, j) => DISTROS[(i * 4 + j * 3) % DISTROS.length],
-    ),
+    Array.from({ length: COVERS_PER_COLUMN }, (_, j) => DISTROS[(i * 4 + j * 3) % DISTROS.length]),
   );
 
   return (
-    <div
-      aria-hidden="true"
-      className={`poster-wall ${variant === "hero" ? "" : "poster-wall--panel"} ${className}`}
-    >
-      <div className="poster-wall__plane">
+    <div aria-hidden="true" className={`distro-wall distro-wall--${variant} ${className}`}>
+      <div className="distro-wall__plane">
         {cols.map((col, i) => (
           <div
             key={i}
-            className="poster-wall__col"
+            className="distro-wall__col"
             data-dir={i % 2 === 0 ? "up" : "down"}
             style={
               {
@@ -47,12 +41,12 @@ export function PosterWall({
             }
           >
             {[...col, ...col].map((distro, j) => (
-              <DistroPoster key={`${distro.slug}-${j}`} distro={distro} />
+              <DistroCover key={`${distro.slug}-${j}`} distro={distro} />
             ))}
           </div>
         ))}
       </div>
-      <div className={`poster-wall__shade poster-wall__shade--${variant}`} />
+      <div className="distro-wall__shade" />
     </div>
   );
 }

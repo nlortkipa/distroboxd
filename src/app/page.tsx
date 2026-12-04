@@ -2,16 +2,16 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CloneSnippet } from "@/components/clone-snippet";
 import { DiaryPreview } from "@/components/diary-preview";
+import { DistroWall } from "@/components/distro-wall";
 import { GitHubIcon } from "@/components/icons";
-import { PosterWall } from "@/components/poster-wall";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { StarRating } from "@/components/star-rating";
 import { buttonPrimary, buttonSecondary, textLink } from "@/components/ui";
 import { CONTRIBUTING_URL, ISSUES_URL, LICENSE_URL, REPO_URL } from "@/lib/site";
 
-// Every section shares one grammar on large screens: the headline owns the
-// left seven columns, supporting copy and actions sit in the right four or five.
+// Below the hero, every section shares one grammar on large screens: the
+// headline owns the left seven columns, copy and actions sit on the right.
 const container = "mx-auto w-full max-w-7xl px-5 sm:px-8";
 const splitRow = "grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-x-8";
 const leftCols = "lg:col-span-7";
@@ -24,30 +24,30 @@ export default function Home() {
     <>
       <SiteHeader />
 
-      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
-        <PosterWall className="intro-wall -z-10" />
+      {/* Phones and tablets: covers on top, copy at the bottom. Desktop: copy
+          centred in a pool of shadow with the covers around it. */}
+      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden lg:pt-[4.5rem]">
+        <DistroWall className="intro-wall -z-10" />
 
-        <div className={`intro-copy ${container} ${splitRow} mt-auto pt-48 pb-12 sm:pb-16 lg:pb-20`}>
-          <h1
-            className={`font-display ${leftCols} text-[length:clamp(3.4rem,15vw,5.75rem)] leading-[0.92] lg:leading-[0.9] sm:text-[length:clamp(5rem,11vw,7rem)] lg:text-[length:min(8vw,8.25rem,14vh)]`}
-          >
+        <div
+          className={`intro-copy hero-copy ${container} mt-auto pt-48 pb-12 sm:pb-16 lg:my-auto lg:flex lg:flex-col lg:items-center lg:py-16 lg:text-center`}
+        >
+          <h1 className="font-display text-[length:clamp(3.4rem,15vw,5.75rem)] leading-[0.92] sm:text-[length:clamp(5rem,11vw,7rem)] lg:text-[length:min(7.2vw,7.75rem,13.5vh)] lg:leading-[0.9]">
             Every distro you&apos;ve hopped through, logged.
           </h1>
-          <div className={`${rightCols} lg:pb-1.5`}>
-            <p className={`${lead} max-w-[38ch]`}>
-              distroboxd is a diary for Linux users. Log the distros you&apos;ve
-              installed, rate them out of five, and write the review you wish
-              you&apos;d read before flashing the ISO.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col">
-              <Link href="/sign-up" className={buttonPrimary}>
-                Create account
-              </Link>
-              <a href={REPO_URL} className={buttonSecondary}>
-                <GitHubIcon className="size-[1.1rem]" />
-                View source on GitHub
-              </a>
-            </div>
+          <p className={`${lead} mt-6 max-w-[38ch] lg:mt-7 lg:max-w-[46ch]`}>
+            distroboxd is a diary for Linux users. Log the distros you&apos;ve
+            installed, rate them out of five, and write the review you wish
+            you&apos;d read before flashing the ISO.
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:mt-10">
+            <Link href="/sign-up" className={buttonPrimary}>
+              Create account
+            </Link>
+            <a href={REPO_URL} className={buttonSecondary}>
+              <GitHubIcon className="size-[1.1rem]" />
+              View source on GitHub
+            </a>
           </div>
         </div>
       </section>

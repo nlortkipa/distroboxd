@@ -1,5 +1,5 @@
 // Shared class strings for links and buttons. Shape rule: actions are pills,
-// inputs are 12px, panels are 16px, posters are 6px.
+// inputs and small tiles are 12px, panels and distro covers are 16px.
 
 const base =
   "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97]";
