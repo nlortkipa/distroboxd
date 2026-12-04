@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="distroboxd">
+  <title>distroboxd</title>
+  <rect width="128" height="128" rx="28" fill="#15191E"/>
+  <g transform="translate(12.0 41.12) scale(1.04)"><defs>
+    <clipPath id="logo-s"><circle cx="50" cy="22" r="20"/></clipPath>
+    <mask id="logo-s-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="44">
+      <rect width="100" height="44" fill="#FFFFFF"/>
+      <circle cx="50" cy="22" r="21.8" fill="#000000"/>
+    </mask>
+  </defs>
+  <g mask="url(#logo-s-gap)">
+    <circle cx="21" cy="22" r="20" fill="#FF8A1F"/>
+    <circle cx="79" cy="22" r="20" fill="#3FB8F0"/>
+  </g>
+  <circle cx="50" cy="22" r="20" fill="#0B0D10" stroke="#3B434D" stroke-width="1.2"/>
+  <g clip-path="url(#logo-s)" fill="#FFFFFF">
+    <ellipse cx="44" cy="21" rx="7.4" ry="9"/>
+    <ellipse cx="56" cy="21" rx="7.4" ry="9"/>
+    <ellipse cx="50" cy="32" rx="11.5" ry="11"/>
+  </g>
+  <circle cx="44.4" cy="20.4" r="2.7" fill="#0B0D10"/>
+  <circle cx="55.6" cy="20.4" r="2.7" fill="#0B0D10"/>
+  <circle cx="45.2" cy="19.5" r="0.9" fill="#FFFFFF"/>
+  <circle cx="56.4" cy="19.5" r="0.9" fill="#FFFFFF"/>
+  <path d="M45 25.4 Q50 23.6 55 25.4 Q50 32 45 25.4Z" fill="#FFC23D"/></g>
+</svg>
