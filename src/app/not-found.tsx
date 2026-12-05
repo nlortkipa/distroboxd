@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { DistroWall } from "@/components/distro-wall";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { buttonPrimary, buttonSecondary, textLink } from "@/components/ui";
+import { getSession } from "@/lib/auth/session";
 import { ISSUES_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -33,13 +35,15 @@ export default function NotFound() {
             <Link href="/" className={buttonPrimary}>
               Go to home page
             </Link>
-            <Link href="/sign-in" className={buttonSecondary}>
-              Sign in
-            </Link>
+            {/* The static shell leaves sign-in out, so signed-in users never
+                see it flash; guests get it once the session resolves. */}
+            <Suspense>
+              <GuestSignIn />
+            </Suspense>
           </div>
           <p className="mt-8 text-sm text-muted">
             Followed a link on distroboxd?{" "}
-            <a href={ISSUES_URL} className={textLink}>
+            <a href={ISSUES_URL} className={`${textLink} whitespace-nowrap`}>
               Report the broken link
             </a>
           </p>
@@ -48,5 +52,15 @@ export default function NotFound() {
 
       <SiteFooter />
     </>
+  );
+}
+
+async function GuestSignIn() {
+  if (await getSession()) return null;
+
+  return (
+    <Link href="/sign-in" className={buttonSecondary}>
+      Sign in
+    </Link>
   );
 }

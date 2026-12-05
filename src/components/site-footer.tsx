@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { getSession } from "@/lib/auth/session";
 import { CONTRIBUTING_URL, ISSUES_URL, LICENSE_URL, REPO_URL } from "@/lib/site";
 import { LogoLink } from "./logo";
 
@@ -31,14 +33,28 @@ export function SiteFooter() {
           <a href={LICENSE_URL} className={footerLink}>
             License
           </a>
-          <Link href="/sign-in" className={footerLink}>
-            Sign in
-          </Link>
-          <Link href="/sign-up" className={footerLink}>
-            Create account
-          </Link>
+          {/* Account links are for guests only; the static shell leaves them
+              out so signed-in users never see them flash. */}
+          <Suspense>
+            <GuestLinks />
+          </Suspense>
         </nav>
       </div>
     </footer>
+  );
+}
+
+async function GuestLinks() {
+  if (await getSession()) return null;
+
+  return (
+    <>
+      <Link href="/sign-in" className={footerLink}>
+        Sign in
+      </Link>
+      <Link href="/sign-up" className={footerLink}>
+        Create account
+      </Link>
+    </>
   );
 }
