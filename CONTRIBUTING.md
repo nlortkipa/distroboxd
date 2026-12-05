@@ -43,7 +43,7 @@ Add `!` after the type for breaking changes: `feat!: drop support for docker < 2
 PRs are not deployed automatically. When the maintainer wants to try a PR, they review it and apply the `preview` label. The [Preview workflow](.github/workflows/preview.yml) then:
 
 1. Removes the label. It approves only the commit that was reviewed, so later pushes are not deployed until the label is applied again.
-2. Creates a fresh Neon database branch, `preview/pr-<number>`, from a seeded non-production branch.
+2. Creates a fresh, empty Neon database on the branch `preview/pr-<number>`. It's a schema-only copy of production, so no users or other production rows are copied. The deployment's build runs `pnpm db:migrate` on it. Emails, such as sign-up codes, are printed to the deployment's logs instead of being sent.
 3. Deploys that commit to Vercel and comments the URL on the PR. Previews require a Vercel login with access to the project.
 
 Previews are temporary. Closing the PR (merged or not) deletes its database branch and deployments, and both are deleted 3 days after they were created even if the PR stays open.
@@ -55,9 +55,10 @@ Previews are temporary. Closing the PR (merged or not) deletes its database bran
 | Secret | `VERCEL_TOKEN` | Vercel access token scoped to the team |
 | Variable | `VERCEL_ORG_ID` | Team ID (`orgId` in `.vercel/project.json`) |
 | Variable | `VERCEL_PROJECT_ID` | Project ID (`projectId` in `.vercel/project.json`) |
-| Secret | `NEON_API_KEY` | Neon API key (optional until the app has a database) |
-| Variable | `NEON_PROJECT_ID` | Neon project ID. Leave unset to deploy previews without a database |
-| Variable | `NEON_PREVIEW_PARENT_BRANCH` | Seeded branch to copy, for example `dev`. Never production |
+| Secret | `NEON_API_KEY` | Neon API key |
+| Variable | `NEON_PROJECT_ID` | Neon project of the production database. Leave unset to deploy previews without a database |
+
+In Vercel, the Preview environment has its own `BETTER_AUTH_SECRET` and `EMAIL_TRANSPORT=console`. Production variables, including the database, are not available to previews.
 
 ## Releases
 

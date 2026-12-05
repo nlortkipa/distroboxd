@@ -5,6 +5,7 @@ distroboxd uses Postgres.
 | Where | Database |
 | --- | --- |
 | Production | [Neon](https://neon.com) (free plan), connected through the Vercel Marketplace. Vercel sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. |
+| PR previews | An empty database on a temporary Neon branch, created when the maintainer approves a preview and migrated by the preview build. No production data is copied. See [Preview deployments](../CONTRIBUTING.md#preview-deployments). |
 | Local development | Postgres 17 in Docker, from [`compose.yaml`](../compose.yaml). |
 | CI | A throwaway Postgres 17 service container in every run. |
 

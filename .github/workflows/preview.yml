@@ -3,17 +3,21 @@ name: Preview
 # Owner-approved preview deployments for PRs.
 #
 # Vercel's Git integration never builds PR previews: vercel.json turns Git
-# deployments off for every branch except main, and the project's deployment
-# policy blocks Git previews on Vercel's side as well. Instead, the repository
-# owner reviews a PR and applies the `preview` label. This workflow then deploys
-# that commit with the Vercel CLI, on its own Neon database branch, and removes
-# the label. The label approves one commit only: later pushes are not deployed
+# deployments off for every branch except main, and Vercel's fork protection
+# holds fork PRs for approval. Instead, the repository owner reviews a PR and
+# applies the `preview` label. This workflow then deploys that commit with the
+# Vercel CLI, on its own Neon database, and removes the label. The label approves one commit only: later pushes are not deployed
 # until the owner applies it again.
 #
 # This runs on pull_request_target so that fork PRs can be deployed with our
 # secrets. PR code is never executed on this runner. It is uploaded to Vercel,
-# which builds it remotely. The Vercel CLI is installed before the checkout, so
-# a PR's .npmrc cannot change where it comes from.
+# which builds it remotely. Scripts run from the base branch, and the Vercel CLI
+# is installed before the PR is checked out, so a PR's .npmrc cannot change
+# where it comes from.
+#
+# The preview database is a schema-only Neon branch of production with a new,
+# empty database; no production rows are copied. The deployment's build runs
+# `pnpm db:migrate` on it (see .github/scripts/neon-preview-db.sh).
 #
 # Previews are temporary:
 # - Closing the PR (merged or not) deletes its database branch and deployments.
@@ -29,7 +33,6 @@ permissions:
 
 env:
   PR_NUMBER: ${{ github.event.pull_request.number }}
-  NEON_BRANCH: preview/pr-${{ github.event.pull_request.number }}
   VERCEL_CLI_VERSION: 66.5.0
   PREVIEW_TTL_HOURS: 72
 
@@ -79,6 +82,12 @@ jobs:
             fi
           done
 
+      # Base branch: trusted scripts.
+      - uses: actions/checkout@v7
+        with:
+          path: base
+          persist-credentials: false
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -87,13 +96,29 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: npm install --global --ignore-scripts "vercel@$VERCEL_CLI_VERSION"
 
+      - name: Compute expiry
+        id: expiry
+        run: echo "at=$(date -u -d "+$PREVIEW_TTL_HOURS hours" +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Create database
+        id: db
+        if: vars.NEON_PROJECT_ID != ''
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          EXPIRES_AT: ${{ steps.expiry.outputs.at }}
+        run: base/.github/scripts/neon-preview-db.sh create "$PR_NUMBER" "$EXPIRES_AT"
+
+      # PR head: only uploaded to Vercel, never run here.
       - name: Check out the approved commit
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
           persist-credentials: false
 
       - name: Refuse executable Vercel config
+        working-directory: pr
         run: |
           # The CLI would run a vercel.ts on this runner, where the token is.
           # This project is configured with vercel.json.
@@ -106,41 +131,15 @@ jobs:
           # Project and team come from VERCEL_ORG_ID / VERCEL_PROJECT_ID only.
           rm -rf .vercel
 
-      - name: Compute expiry
-        id: expiry
-        run: echo "at=$(date -u -d "+$PREVIEW_TTL_HOURS hours" +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-
-      # Each deployment gets a fresh database branch, so its data is reset to
-      # the parent branch and it expires together with the deployment.
-      - name: Delete previous database branch
-        if: vars.NEON_PROJECT_ID != ''
-        continue-on-error: true
-        uses: neondatabase/delete-branch-action@v3.2.1
-        with:
-          project_id: ${{ vars.NEON_PROJECT_ID }}
-          branch: ${{ env.NEON_BRANCH }}
-          api_key: ${{ secrets.NEON_API_KEY }}
-
-      - name: Create database branch
-        id: db
-        if: vars.NEON_PROJECT_ID != ''
-        uses: neondatabase/create-branch-action@v6.4.0
-        with:
-          project_id: ${{ vars.NEON_PROJECT_ID }}
-          branch_name: ${{ env.NEON_BRANCH }}
-          # Never branch from production data. Defaults to the project's
-          # default branch when the variable is unset.
-          parent_branch: ${{ vars.NEON_PREVIEW_PARENT_BRANCH }}
-          expires_at: ${{ steps.expiry.outputs.at }}
-          api_key: ${{ secrets.NEON_API_KEY }}
-
       - name: Deploy to Vercel
         id: deploy
+        working-directory: pr
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           DATABASE_URL: ${{ steps.db.outputs.db_url_pooled }}
+          DATABASE_URL_UNPOOLED: ${{ steps.db.outputs.db_url }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           args=(
@@ -149,10 +148,12 @@ jobs:
             --meta "previewPr=$PR_NUMBER"
             --meta "previewSha=$HEAD_SHA"
           )
-          if [[ -n "$DATABASE_URL" ]]; then
-            echo "::add-mask::$DATABASE_URL"
-            args+=(--env "DATABASE_URL=$DATABASE_URL" --build-env "DATABASE_URL=$DATABASE_URL")
-          fi
+          # Build: `pnpm db:migrate` uses the direct URL. Runtime: the app uses the pooled one.
+          for name in DATABASE_URL DATABASE_URL_UNPOOLED; do
+            if [[ -n "${!name}" ]]; then
+              args+=(--env "$name=${!name}" --build-env "$name=${!name}")
+            fi
+          done
           url=$(vercel deploy "${args[@]}")
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
@@ -173,7 +174,7 @@ jobs:
               `**Preview:** ${URL}`,
               '',
               `Commit: ${SHA.slice(0, 7)}`,
-              `Database: ${HAS_DB === 'true' ? `fresh Neon branch \`${process.env.NEON_BRANCH}\`` : 'none'}`,
+              `Database: ${HAS_DB === 'true' ? `empty Neon database on branch \`preview/pr-${context.payload.pull_request.number}\`, migrated by the build` : 'none'}`,
               `Expires: ${EXPIRES} (or when this PR is closed)`,
               '',
               'New pushes are not deployed. The maintainer can apply the `preview` label again to deploy the latest commit.',
@@ -196,20 +197,17 @@ jobs:
       group: preview-pr-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     steps:
-      - name: Delete database branch
-        if: vars.NEON_PROJECT_ID != ''
-        # The branch only exists if a preview was deployed and has not expired.
-        continue-on-error: true
-        uses: neondatabase/delete-branch-action@v3.2.1
-        with:
-          project_id: ${{ vars.NEON_PROJECT_ID }}
-          branch: ${{ env.NEON_BRANCH }}
-          api_key: ${{ secrets.NEON_API_KEY }}
-
-      # pull_request_target checks out the base branch, so this runs main's script.
+      # pull_request_target checks out the base branch, so these are main's scripts.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Delete database
+        if: vars.NEON_PROJECT_ID != ''
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+        run: .github/scripts/neon-preview-db.sh delete "$PR_NUMBER"
 
       - name: Delete Vercel deployments
         if: vars.VERCEL_PROJECT_ID != ''
