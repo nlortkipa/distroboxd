@@ -53,6 +53,18 @@ jobs:
       contents: read
       pull-requests: write
     steps:
+      # The event payload's state is from when the label was applied. If the
+      # PR closed since, its cleanup has run and this must not recreate it.
+      - name: Check the PR is still open
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .state)
+          if [[ "$state" != open ]]; then
+            echo "::error::PR #$PR_NUMBER is $state. Not deploying."
+            exit 1
+          fi
+
       - name: Consume the preview label
         uses: actions/github-script@v9
         with:
@@ -210,7 +222,8 @@ jobs:
         run: .github/scripts/neon-preview-db.sh delete "$PR_NUMBER"
 
       - name: Delete Vercel deployments
-        if: vars.VERCEL_PROJECT_ID != ''
+        # Runs even if the database step failed.
+        if: always() && vars.VERCEL_PROJECT_ID != ''
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}

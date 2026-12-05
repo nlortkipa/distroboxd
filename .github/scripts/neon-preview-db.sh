@@ -8,6 +8,7 @@
 # production branch, so no production rows (users, sessions) are copied. The
 # app uses a new, empty database named `preview` in that branch, and the
 # deployment's `pnpm db:migrate` builds it from drizzle/ like a fresh install.
+# The branch's role gets a new password, so production's is never exposed.
 # The tables copied into `neondb` have an empty migration history, so
 # migrating them would fail.
 #
@@ -81,6 +82,10 @@ case "$cmd" in
 
     neon POST "/branches/$id/databases" \
       "$(jq -nc --arg db "$database" --arg role "$role" '{database: {name: $db, owner_name: $role}}')" >/dev/null
+
+    # A new branch inherits production's role passwords, and those must never
+    # reach a PR build. The reset only affects this branch.
+    neon POST "/branches/$id/roles/$role/reset_password" >/dev/null
 
     uri() {
       neon GET "/connection_uri?branch_id=$id&database_name=$database&role_name=$role&pooled=$1" | jq -r .uri

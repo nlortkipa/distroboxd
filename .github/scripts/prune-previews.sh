@@ -13,9 +13,11 @@ command -v jq >/dev/null || { echo "jq is required" >&2; exit 1; }
 mode=${1:-}
 value=${2:-}
 
+# The API is asked for previews only, and the filter checks it again: preview
+# deployments are the ones without a target (production, staging, ...).
 case "$mode" in
-  pr) filter='select(.meta.previewPr == $v)' ;;
-  older-than-hours) filter='select(.created < ($now - ($v | tonumber) * 3600000))' ;;
+  pr) filter='select(.target == null and .meta.previewPr == $v)' ;;
+  older-than-hours) filter='select(.target == null and .created < ($now - ($v | tonumber) * 3600000))' ;;
   *)
     echo "usage: $0 pr <number> | older-than-hours <hours>" >&2
     exit 2
@@ -42,6 +44,12 @@ done
 
 echo "Deleting ${#ids[@]} preview deployment(s)."
 for id in "${ids[@]}"; do
-  curl -fsS -X DELETE "${auth[@]}" "$api/v13/deployments/$id?teamId=$VERCEL_ORG_ID" >/dev/null
-  echo "Deleted $id"
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE "${auth[@]}" \
+    "$api/v13/deployments/$id?teamId=$VERCEL_ORG_ID")
+  case "$code" in
+    2*) echo "Deleted $id" ;;
+    # Another cleanup run (PR close or the schedule) got there first.
+    404) echo "Already deleted $id" ;;
+    *) echo "Deleting $id failed with HTTP $code" >&2; exit 1 ;;
+  esac
 done
