@@ -5,6 +5,7 @@ import { getSessionForNav } from "@/lib/auth/session";
 import { REPO_URL } from "@/lib/site";
 import { GitHubIcon } from "./icons";
 import { LogoLink } from "./logo";
+import { Placeholder } from "./placeholder";
 import { buttonSmall } from "./ui";
 
 const navLink =
@@ -22,8 +23,9 @@ export function SiteHeader() {
             <GitHubIcon className="size-[1.15rem]" />
             <span className="sr-only sm:not-sr-only">GitHub</span>
           </a>
-          {/* Static shell shows the signed-out links; the session streams in. */}
-          <Suspense fallback={<GuestLinks />}>
+          {/* The static shell holds the guest links' space without showing
+              them, so signed-in users never see "Sign in" flash. */}
+          <Suspense fallback={<Placeholder><GuestLinks /></Placeholder>}>
             <AccountLinks />
           </Suspense>
         </nav>

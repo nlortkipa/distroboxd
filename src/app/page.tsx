@@ -1,12 +1,14 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { DiaryPreview } from "@/components/diary-preview";
 import { DistroWall } from "@/components/distro-wall";
 import { GitHubIcon } from "@/components/icons";
+import { Placeholder } from "@/components/placeholder";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { StarRating } from "@/components/star-rating";
 import { buttonPrimary, buttonSecondary, textLink } from "@/components/ui";
+import { getSessionForNav } from "@/lib/auth/session";
 import { REPO_URL } from "@/lib/site";
 
 // Below the hero, every section shares one grammar on large screens: the
@@ -37,15 +39,11 @@ export default function Home() {
             Log what you&apos;ve run, rate it, and read reviews before your
             next ISO.
           </p>
-          <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row lg:mt-10">
-            <Link href="/sign-up" className={buttonPrimary}>
-              Create account
-            </Link>
-            <a href={REPO_URL} className={buttonSecondary}>
-              <GitHubIcon className="size-[1.1rem]" />
-              View source on GitHub
-            </a>
-          </div>
+          {/* The static shell reserves the guest actions' space without
+              showing them, so signed-in users never see "Create account". */}
+          <Suspense fallback={<Placeholder><GuestHeroActions /></Placeholder>}>
+            <HeroActions />
+          </Suspense>
         </div>
       </section>
 
@@ -94,14 +92,9 @@ export default function Home() {
                 </a>
                 .
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href="/sign-up" className={buttonPrimary}>
-                  Create account
-                </Link>
-                <Link href="/sign-in" className={buttonSecondary}>
-                  Sign in
-                </Link>
-              </div>
+              <Suspense fallback={<Placeholder><GuestStartActions /></Placeholder>}>
+                <StartActions />
+              </Suspense>
             </div>
           </div>
         </section>
@@ -109,6 +102,80 @@ export default function Home() {
 
       <SiteFooter />
     </>
+  );
+}
+
+async function HeroActions() {
+  const session = await getSessionForNav();
+  if (!session) return <GuestHeroActions />;
+
+  return <BuildNotice name={session.user.username ?? session.user.name} />;
+}
+
+function GuestHeroActions() {
+  return (
+    <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row lg:mt-10">
+      <Link href="/sign-up" className={buttonPrimary}>
+        Create account
+      </Link>
+      <a href={REPO_URL} className={buttonSecondary}>
+        <GitHubIcon className="size-[1.1rem]" />
+        View source on GitHub
+      </a>
+    </div>
+  );
+}
+
+/**
+ * Signing in doesn't unlock anything yet, so tell signed-in users why instead
+ * of showing them the sign-up pitch.
+ */
+function BuildNotice({ name }: { name: string }) {
+  return (
+    <section
+      aria-labelledby="build-notice-heading"
+      className="mt-8 w-full max-w-[30rem] rounded-2xl border border-line bg-panel/80 px-6 py-6 backdrop-blur-sm sm:px-8 lg:mt-10"
+    >
+      <p className="font-billing text-sm tracking-[0.12em] text-ember uppercase">Under construction</p>
+      <h2 id="build-notice-heading" className="mt-3 text-lg font-semibold text-balance">
+        Welcome, <span className="break-all">@{name}</span>. You&apos;re early.
+      </h2>
+      <p className="mt-2 leading-relaxed text-balance text-soft">
+        distroboxd is still being built, so logging, ratings and reviews
+        aren&apos;t open yet. Your account is ready. Check back soon to start
+        your diary.
+      </p>
+      <a href={REPO_URL} className={`${buttonSecondary} mt-6 w-full sm:w-auto`}>
+        <GitHubIcon className="size-[1.1rem]" />
+        Follow progress on GitHub
+      </a>
+    </section>
+  );
+}
+
+async function StartActions() {
+  if (!(await getSessionForNav())) return <GuestStartActions />;
+
+  return (
+    <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+      <a href={REPO_URL} className={buttonSecondary}>
+        <GitHubIcon className="size-[1.1rem]" />
+        Follow progress on GitHub
+      </a>
+    </div>
+  );
+}
+
+function GuestStartActions() {
+  return (
+    <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+      <Link href="/sign-up" className={buttonPrimary}>
+        Create account
+      </Link>
+      <Link href="/sign-in" className={buttonSecondary}>
+        Sign in
+      </Link>
+    </div>
   );
 }
 
