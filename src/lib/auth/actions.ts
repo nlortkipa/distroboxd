@@ -100,9 +100,10 @@ export async function signIn(
   } catch (error) {
     const code = authErrorCode(error);
     if (code === "EMAIL_NOT_VERIFIED") {
-      // The password was right; Better Auth has just sent a new code.
+      // The password was right but the email isn't verified. No code is sent
+      // here; the verify page lets the user ask for a new one.
       const email = isEmail ? identifier : await emailForUsername(identifier);
-      if (email) redirect(authHref("/verify-email", { email, next }));
+      if (email) redirect(authHref("/verify-email", { email, next, from: "sign-in" }));
     }
     if (isAPIError(error) && error.statusCode === 401) {
       return {
