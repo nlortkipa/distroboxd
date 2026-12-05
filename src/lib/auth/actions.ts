@@ -9,7 +9,7 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import type { FormState } from "./form-state";
 import { authHref, safeNextPath } from "./next-path";
-import { LIMITS, clientIp, consumeAll, retryMessage } from "./rate-limit";
+import { LIMITS, clientIp, consume, consumeAll, retryMessage } from "./rate-limit";
 import { getAuth } from "./server";
 import { getSession } from "./session";
 import {
@@ -356,10 +356,10 @@ export async function changePassword(
   };
   if (hasErrors(fieldErrors)) return { status: "invalid", fieldErrors };
 
-  const limit = await consumeAll([
-    [`password-check:user:${user.id}`, LIMITS.passwordChecksPerUser],
-    [`password-check:ip:${await clientIp()}`, LIMITS.signInPerIp],
-  ]);
+  // Per user only: every try needs this account's session, so this bounds
+  // guessing with a stolen session. A per-IP limit would let other users on
+  // a shared IP use it up.
+  const limit = await consume(`password-check:user:${user.id}`, LIMITS.passwordChecksPerUser);
   if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter) };
 
   try {
@@ -396,10 +396,10 @@ export async function deleteAccount(
     return { status: "invalid", fieldErrors: { password: "Enter your password to confirm." } };
   }
 
-  const limit = await consumeAll([
-    [`password-check:user:${user.id}`, LIMITS.passwordChecksPerUser],
-    [`password-check:ip:${await clientIp()}`, LIMITS.signInPerIp],
-  ]);
+  // Per user only: every try needs this account's session, so this bounds
+  // guessing with a stolen session. A per-IP limit would let other users on
+  // a shared IP use it up.
+  const limit = await consume(`password-check:user:${user.id}`, LIMITS.passwordChecksPerUser);
   if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter) };
 
   try {
