@@ -43,3 +43,25 @@ export function verificationCodeEmail(to: string, code: string, minutes: number)
     ),
   };
 }
+
+export function changeEmailCodeEmail(to: string, code: string, minutes: number): Email {
+  return {
+    to,
+    subject: `${code} is your ${SITE} code to change your email`,
+    text: [
+      `Your ${SITE} code to confirm your new email address is:`,
+      "",
+      code,
+      "",
+      `It expires in ${minutes} minutes. Enter it on the settings page.`,
+      "If you didn't ask to change your email, you can ignore this email.",
+    ].join("\n"),
+    html: layout(
+      [
+        `Use this code to confirm your new email address:`,
+        `It expires in ${minutes} minutes. If you didn't ask to change your email, you can ignore this email.`,
+      ],
+      code,
+    ),
+  };
+}

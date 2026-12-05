@@ -1,6 +1,6 @@
 # Email
 
-The app sends one email: a 6-digit code to verify a new account. Code is in [`src/lib/email/`](../src/lib/email).
+The app sends two emails, each with a 6-digit code: one to verify a new account, and one to confirm a new address when someone changes their email in settings. Code is in [`src/lib/email/`](../src/lib/email).
 
 ## Development
 

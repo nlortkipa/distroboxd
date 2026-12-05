@@ -6,7 +6,7 @@ import { emailOTP, username } from "better-auth/plugins";
 import { getDb, schema } from "@/db";
 import { appUrl } from "@/lib/app-url";
 import { sendEmail } from "@/lib/email/send";
-import { verificationCodeEmail } from "@/lib/email/templates";
+import { changeEmailCodeEmail, verificationCodeEmail } from "@/lib/email/templates";
 import { CODE_LENGTH, CODE_TTL_MINUTES } from "./config";
 import { PASSWORD_MAX, PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN, USERNAME_RE } from "./validation";
 
@@ -50,6 +50,10 @@ function createAuth() {
       sendOnSignIn: false,
       autoSignInAfterVerification: true,
     },
+    user: {
+      // Only through the settings page, which asks for the password first.
+      deleteUser: { enabled: true },
+    },
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
@@ -72,9 +76,14 @@ function createAuth() {
         storeOTP: "hashed",
         sendVerificationOnSignUp: true,
         overrideDefaultEmailVerification: true,
+        // Changing email sends a code to the new address; the change only
+        // happens once it's entered.
+        changeEmail: { enabled: true },
         async sendVerificationOTP({ email, otp, type }) {
           if (type === "email-verification") {
             await sendEmail(verificationCodeEmail(email, otp, CODE_TTL_MINUTES));
+          } else if (type === "change-email") {
+            await sendEmail(changeEmailCodeEmail(email, otp, CODE_TTL_MINUTES));
           } else {
             throw new Error(`Unhandled one-time code type: ${type}`);
           }

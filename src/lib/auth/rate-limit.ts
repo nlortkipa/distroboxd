@@ -19,6 +19,10 @@ export const LIMITS = {
   codeEmailsPerIp: { max: 20, windowSeconds: 60 * 60 },
   /** Attempts at entering a code, per IP. Each code also allows only 5 tries. */
   codeChecksPerIp: { max: 30, windowSeconds: 15 * 60 },
+  /** Current-password checks in settings (change password, delete account), per user. */
+  passwordChecksPerUser: { max: 10, windowSeconds: 15 * 60 },
+  /** Username changes, per user. */
+  usernameChangesPerUser: { max: 10, windowSeconds: 60 * 60 },
 } satisfies Record<string, Limit>;
 
 /**
