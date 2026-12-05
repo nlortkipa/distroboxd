@@ -14,6 +14,8 @@ export type FormState<Field extends string = string> = {
   fieldErrors?: Partial<Record<Field, string>>;
   /** Submitted values (never passwords) so fields keep their content. */
   values?: Partial<Record<Field, string>>;
+  /** The code can't be used any more (expired or out of tries); a new one must be sent. */
+  needsNewCode?: boolean;
 };
 
 export const initialFormState: FormState = { status: "idle" };
