@@ -16,3 +16,9 @@ export async function nextParam(searchParams: SearchParams) {
   const { next } = await searchParams;
   return safeNextPath(next);
 }
+
+/** Whether /verify-email was opened from sign-in, where no code is sent. */
+export async function fromSignInParam(searchParams: SearchParams) {
+  const { from } = await searchParams;
+  return from === "sign-in";
+}

@@ -47,11 +47,16 @@ function isLocalPath(value: string) {
 
 /**
  * `path` with the given search params, leaving out a `next` that is just the
- * default so links stay clean.
+ * default so links stay clean. `from: "sign-in"` tells /verify-email that no
+ * code was just sent.
  */
-export function authHref(path: string, params: { email?: string; next?: string } = {}) {
+export function authHref(
+  path: string,
+  params: { email?: string; next?: string; from?: "sign-in" } = {},
+) {
   const search = new URLSearchParams();
   if (params.email) search.set("email", params.email);
+  if (params.from) search.set("from", params.from);
   if (params.next && params.next !== DEFAULT_NEXT) search.set("next", params.next);
   const query = search.toString();
   return query ? `${path}?${query}` : path;

@@ -53,6 +53,13 @@ describe("authHref", () => {
     );
   });
 
+  test("adds from", () => {
+    assert.equal(
+      authHref("/verify-email", { email: "a@b.c", from: "sign-in" }),
+      "/verify-email?email=a%40b.c&from=sign-in",
+    );
+  });
+
   test("leaves out the default next", () => {
     assert.equal(authHref("/sign-up", { next: "/" }), "/sign-up");
     assert.equal(authHref("/sign-up"), "/sign-up");

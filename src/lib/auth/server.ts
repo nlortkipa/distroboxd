@@ -45,8 +45,9 @@ function createAuth() {
       maxPasswordLength: PASSWORD_MAX,
     },
     emailVerification: {
-      // Signing in to an unverified account sends a fresh code.
-      sendOnSignIn: true,
+      // Codes are only emailed when an account is created, or when the user
+      // asks for a new one on the verify page; signing in never sends one.
+      sendOnSignIn: false,
       autoSignInAfterVerification: true,
     },
     session: {
