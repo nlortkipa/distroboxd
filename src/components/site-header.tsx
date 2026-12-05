@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/lib/auth/actions";
-import { getSession } from "@/lib/auth/session";
+import { getSessionForNav } from "@/lib/auth/session";
 import { REPO_URL } from "@/lib/site";
 import { GitHubIcon } from "./icons";
 import { LogoLink } from "./logo";
@@ -46,7 +46,7 @@ function GuestLinks() {
 }
 
 async function AccountLinks() {
-  const session = await getSession();
+  const session = await getSessionForNav();
   if (!session) return <GuestLinks />;
 
   return (
