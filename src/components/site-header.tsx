@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { signOut } from "@/lib/auth/actions";
 import { getSessionForNav } from "@/lib/auth/session";
 import { REPO_URL } from "@/lib/site";
-import { GitHubIcon } from "./icons";
+import { GitHubIcon, SettingsIcon } from "./icons";
 import { LogoLink } from "./logo";
 import { Placeholder } from "./placeholder";
 import { buttonSmall } from "./ui";
@@ -53,10 +53,16 @@ async function AccountLinks() {
 
   return (
     <>
-      <span className={`${navLink} max-w-[12ch] truncate text-fg max-sm:hidden`}>
-        @{session.user.username ?? session.user.name}
-      </span>
-      <form action={signOut}>
+      {/* Phones show only the icon; the name stays in the link's label. */}
+      <Link href="/settings" className={`${navLink} text-fg hover:text-ember`}>
+        <SettingsIcon className="size-[1.15rem] shrink-0" />
+        <span className="max-w-[12ch] truncate max-sm:sr-only">
+          @{session.user.username ?? session.user.name}
+        </span>
+        <span className="sr-only"> settings</span>
+      </Link>
+      {/* No room on phones; the settings page has it there. */}
+      <form action={signOut} className="max-sm:hidden">
         <button type="submit" className={`${navLink} text-soft hover:text-fg`}>
           Sign out
         </button>

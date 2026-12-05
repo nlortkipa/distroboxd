@@ -2,14 +2,16 @@
 
 import { eq } from "drizzle-orm";
 import { isAPIError } from "better-auth/api";
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import type { FormState } from "./form-state";
 import { authHref, safeNextPath } from "./next-path";
-import { LIMITS, clientIp, consumeAll, retryMessage } from "./rate-limit";
+import { LIMITS, clientIp, consume, consumeAll, retryMessage } from "./rate-limit";
 import { getAuth } from "./server";
+import { getSession } from "./session";
 import {
   readString,
   validateCode,
@@ -22,6 +24,9 @@ type SignInField = "identifier" | "password";
 type SignUpField = "username" | "email" | "password";
 type EmailField = "email";
 type VerifyField = "email" | "code";
+type UsernameField = "username";
+type PasswordChangeField = "currentPassword" | "newPassword";
+type DeleteField = "password";
 
 function hasErrors(errors: Record<string, string | undefined>) {
   return Object.values(errors).some(Boolean);
@@ -278,4 +283,134 @@ export async function resendVerificationCode(
 export async function signOut() {
   await getAuth().api.signOut({ headers: await headers() });
   redirect("/");
+}
+
+// ---------------------------------------------------------------------------
+// Account settings
+// ---------------------------------------------------------------------------
+
+const SETTINGS_PATH = "/settings";
+
+/**
+ * The signed-in user, for settings actions. A session that ended while the
+ * page was open (signed out elsewhere, password changed) goes to sign in and
+ * comes back here.
+ */
+async function requireSettingsSession() {
+  const session = await getSession();
+  if (!session) redirect(authHref("/sign-in", { next: SETTINGS_PATH }));
+  return session;
+}
+
+export async function changeUsername(
+  _prev: FormState<UsernameField>,
+  formData: FormData,
+): Promise<FormState<UsernameField>> {
+  const { user } = await requireSettingsSession();
+  const username = readString(formData, "username").trim().toLowerCase();
+  const values = { username };
+
+  const error =
+    validateUsername(username) ?? (username === user.username ? "That's already your username." : undefined);
+  if (error) return { status: "invalid", fieldErrors: { username: error }, values };
+
+  const limit = await consumeAll([[`username-change:user:${user.id}`, LIMITS.usernameChangesPerUser]]);
+  if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter), values };
+
+  try {
+    // `name` mirrors the username, as at sign up.
+    await getAuth().api.updateUser({
+      body: { username, displayUsername: username, name: username },
+      headers: await headers(),
+    });
+  } catch (error) {
+    switch (authErrorCode(error)) {
+      case "USERNAME_IS_ALREADY_TAKEN":
+        return { status: "invalid", fieldErrors: { username: "That username is taken. Try another." }, values };
+      case "USERNAME_TOO_SHORT":
+      case "USERNAME_TOO_LONG":
+      case "INVALID_USERNAME":
+        return { status: "invalid", fieldErrors: { username: "Choose another username." }, values };
+    }
+    throw error;
+  }
+
+  // The header shows the username.
+  refresh();
+  return { status: "success", message: `Your username is now @${username}.`, values };
+}
+
+export async function changePassword(
+  _prev: FormState<PasswordChangeField>,
+  formData: FormData,
+): Promise<FormState<PasswordChangeField>> {
+  const { user } = await requireSettingsSession();
+  const currentPassword = readString(formData, "currentPassword");
+  const newPassword = readString(formData, "newPassword");
+
+  const fieldErrors = {
+    currentPassword: currentPassword ? undefined : "Enter your current password.",
+    newPassword:
+      validateNewPassword(newPassword) ??
+      (newPassword === currentPassword ? "Choose a password different from your current one." : undefined),
+  };
+  if (hasErrors(fieldErrors)) return { status: "invalid", fieldErrors };
+
+  // Per user only: every try needs this account's session, so this bounds
+  // guessing with a stolen session. A per-IP limit would let other users on
+  // a shared IP use it up.
+  const limit = await consume(`password-check:user:${user.id}`, LIMITS.passwordChecksPerUser);
+  if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter) };
+
+  try {
+    // Signs out every other session and gives this one a new token.
+    await getAuth().api.changePassword({
+      body: { currentPassword, newPassword, revokeOtherSessions: true },
+      headers: await headers(),
+    });
+  } catch (error) {
+    switch (authErrorCode(error)) {
+      case "INVALID_PASSWORD":
+        return { status: "invalid", fieldErrors: { currentPassword: "That password isn't right." } };
+      case "PASSWORD_TOO_SHORT":
+      case "PASSWORD_TOO_LONG":
+        return { status: "invalid", fieldErrors: { newPassword: validateNewPassword(newPassword) } };
+    }
+    throw error;
+  }
+
+  return {
+    status: "success",
+    message: "Password changed. You've been signed out on every other device.",
+  };
+}
+
+export async function deleteAccount(
+  _prev: FormState<DeleteField>,
+  formData: FormData,
+): Promise<FormState<DeleteField>> {
+  const { user } = await requireSettingsSession();
+  const password = readString(formData, "password");
+
+  if (!password) {
+    return { status: "invalid", fieldErrors: { password: "Enter your password to confirm." } };
+  }
+
+  // Per user only: every try needs this account's session, so this bounds
+  // guessing with a stolen session. A per-IP limit would let other users on
+  // a shared IP use it up.
+  const limit = await consume(`password-check:user:${user.id}`, LIMITS.passwordChecksPerUser);
+  if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter) };
+
+  try {
+    // Deletes the user (sessions and sign-in methods cascade) and signs out.
+    await getAuth().api.deleteUser({ body: { password }, headers: await headers() });
+  } catch (error) {
+    if (authErrorCode(error) === "INVALID_PASSWORD") {
+      return { status: "invalid", fieldErrors: { password: "That password isn't right." } };
+    }
+    throw error;
+  }
+
+  redirect("/account-deleted");
 }

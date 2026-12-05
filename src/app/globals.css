@@ -21,6 +21,7 @@
   --color-leaf: #1fd67a;
   --color-beak: #ffc23d;
   --color-danger: #ff6b6b;
+  --color-danger-soft: #ff8a8a;
 
   --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -117,6 +118,43 @@
   }
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Modal dialogs (src/components/dialog.tsx)                          */
+/* ------------------------------------------------------------------ */
+
+.modal[open] {
+  animation: modal-in 220ms var(--ease-out-strong);
+}
+
+.modal[open]::backdrop {
+  animation: modal-backdrop-in 220ms ease-out;
+}
+
+/* The page behind a modal doesn't scroll. */
+html:has(.modal[open]) {
+  overflow: hidden;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.97);
+  }
+}
+
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal[open],
+  .modal[open]::backdrop {
+    animation: none;
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Distro wall                                                        */

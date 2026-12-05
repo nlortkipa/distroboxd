@@ -8,6 +8,9 @@ export const buttonPrimary = `${base} h-12 px-6 bg-ember text-ink hover:bg-ember
 
 export const buttonSecondary = `${base} h-12 px-6 border border-line-strong bg-ink/50 text-fg backdrop-blur-sm hover:border-muted hover:bg-raised`;
 
+/** Starts a destructive action; the confirming button is solid danger. */
+export const buttonDangerOutline = `${base} h-12 px-6 border border-danger/50 text-danger hover:border-danger hover:bg-danger/10`;
+
 export const buttonSmall = `${base} h-10 px-4 text-sm bg-ember text-ink hover:bg-ember-soft`;
 
 export const textLink =

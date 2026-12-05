@@ -113,23 +113,33 @@ export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
   );
 }
 
+const submitTones = {
+  primary: "bg-ember text-ink hover:bg-ember-soft disabled:hover:bg-ember",
+  danger: "bg-danger text-ink hover:bg-danger-soft disabled:hover:bg-danger",
+};
+
 export function SubmitButton({
   children,
   pending,
   pendingLabel,
   disabled = false,
+  tone = "primary",
+  fit = false,
 }: {
   children: ReactNode;
   pending: boolean;
   pendingLabel: string;
   /** Blocks submitting for a reason other than a request in flight. */
   disabled?: boolean;
+  tone?: keyof typeof submitTones;
+  /** Full width on phones only, sized to the label from `sm` up. */
+  fit?: boolean;
 }) {
   return (
     <button
       type="submit"
       disabled={pending || disabled}
-      className={`mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ember font-semibold text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-ember-soft active:scale-[0.98] disabled:opacity-75 disabled:active:scale-100 ${pending ? "disabled:cursor-wait" : "disabled:cursor-not-allowed disabled:hover:bg-ember"}`}
+      className={`mt-1 inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold whitespace-nowrap text-ink transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] disabled:opacity-75 disabled:active:scale-100 ${submitTones[tone]} ${fit ? "w-full sm:w-auto" : "w-full"} ${pending ? "disabled:cursor-wait" : "disabled:cursor-not-allowed"}`}
     >
       {pending && <SpinnerIcon />}
       {pending ? pendingLabel : children}
