@@ -31,6 +31,10 @@ function createAuth() {
     secret: secret(),
     database: drizzleAdapter(getDb(), {
       provider: "pg",
+      // Multi-write operations commit together, e.g. changing the password
+      // revokes sessions, updates the hash and creates this session's
+      // replacement: a failure part way must not leave the user signed out.
+      transaction: true,
       schema: {
         user: schema.users,
         session: schema.sessions,

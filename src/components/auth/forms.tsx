@@ -551,10 +551,12 @@ function ConfirmEmailChangeForm({
         <SubmitButton fit pending={pending} pendingLabel="Changing email…" disabled={locked}>
           Change email
         </SubmitButton>
+        {/* Not while checking: the change may still go through. */}
         <button
           type="button"
           onClick={onCancel}
-          className={`${textLink} mt-1 inline-flex min-h-11 items-center justify-center self-center text-[0.9375rem] sm:self-auto`}
+          disabled={pending}
+          className={`${textLink} mt-1 inline-flex min-h-11 items-center justify-center self-center text-[0.9375rem] disabled:opacity-60 sm:self-auto`}
         >
           Use a different email
         </button>

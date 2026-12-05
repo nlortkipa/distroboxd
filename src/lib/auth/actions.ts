@@ -9,7 +9,7 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import type { FormState } from "./form-state";
 import { authHref, safeNextPath } from "./next-path";
-import { LIMITS, clientIp, consumeAll, retryMessage } from "./rate-limit";
+import { LIMITS, clientIp, consume, consumeAll, retryMessage } from "./rate-limit";
 import { getAuth } from "./server";
 import { getSession } from "./session";
 import {
@@ -403,20 +403,33 @@ export async function requestEmailChange(
     validateEmail(email) ?? (email === user.email.toLowerCase() ? "That's already your email." : undefined);
   if (error) return { status: "invalid", fieldErrors: { email: error }, message: error, values };
 
-  const ip = await clientIp();
-  const limit = await consumeAll([
-    [`code-email:address:${email}`, LIMITS.codeEmailsPerAddress],
-    [`code-email:ip:${ip}`, LIMITS.codeEmailsPerIp],
-    [`code-email:user:${user.id}`, LIMITS.codeEmailsPerAddress],
-  ]);
-  if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter), values };
+  // The user's own limit first, so a refused or pointless request (the
+  // address is taken) doesn't use up the address's and IP's shared limits,
+  // which sign up and verification codes also count against.
+  const userLimit = await consume(`code-email:user:${user.id}`, LIMITS.codeEmailsPerAddress);
+  if (!userLimit.ok) return { status: "error", message: retryMessage(userLimit.retryAfter), values };
 
   if (await emailHasAccount(email)) {
     const message = "An account with this email already exists.";
     return { status: "invalid", fieldErrors: { email: message }, message, values };
   }
 
-  await getAuth().api.requestEmailChangeEmailOTP({ body: { newEmail: email }, headers: await headers() });
+  const limit = await consumeAll([
+    [`code-email:address:${email}`, LIMITS.codeEmailsPerAddress],
+    [`code-email:ip:${await clientIp()}`, LIMITS.codeEmailsPerIp],
+  ]);
+  if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter), values };
+
+  try {
+    await getAuth().api.requestEmailChangeEmailOTP({ body: { newEmail: email }, headers: await headers() });
+  } catch (error) {
+    // Better Auth's email check is stricter than ours (e.g. ".name@example.com").
+    if (authErrorCode(error) === "INVALID_EMAIL") {
+      const message = "Enter an email address like name@example.com.";
+      return { status: "invalid", fieldErrors: { email: message }, message, values };
+    }
+    throw error;
+  }
   return { status: "success", values };
 }
 
