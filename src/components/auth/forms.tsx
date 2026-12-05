@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import {
   resendVerificationCode,
   signIn,
@@ -119,18 +119,51 @@ function CodeEmailField({ email, state }: { email?: string; state: { error?: str
   return <TextField {...emailFieldProps} defaultValue={state.value} error={state.error} />;
 }
 
-export function VerifyEmailForm({ email }: { email?: string }) {
+/**
+ * Verify form plus, when the email is known, the resend link. Sending a new
+ * code clears the code input, since the old code no longer works.
+ */
+export function VerifyEmailFlow({ email }: { email?: string }) {
+  const [codeResets, setCodeResets] = useState(0);
+  const onCodeSent = useCallback(() => setCodeResets((n) => n + 1), []);
+
+  return (
+    <>
+      <VerifyEmailForm email={email} codeResets={codeResets} />
+      {email && (
+        <div className="mt-6">
+          <ResendCodeForm email={email} onSent={onCodeSent} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function VerifyEmailForm({ email, codeResets }: { email?: string; codeResets: number }) {
   const [state, action, pending] = useActionState(verifyEmail, initialFormState);
   const ref = useRef<HTMLFormElement>(null);
   useFocusFirstError(ref, state);
   const { fieldError, onChange } = useFieldErrors(state);
   const onSubmit = useSubmitWithoutReset(action);
 
+  // A new code clears the code input and its error until the next submit.
+  const [seen, setSeen] = useState({ state, codeResets });
+  const [codeCleared, setCodeCleared] = useState(false);
+  if (state !== seen.state || codeResets !== seen.codeResets) {
+    setSeen({ state, codeResets });
+    setCodeCleared(codeResets !== seen.codeResets);
+  }
+
   return (
     <form ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
       <FormNotice state={state} />
       <CodeEmailField email={email} state={{ error: fieldError("email"), value: state.values?.email }} />
-      <CodeField autoFocus defaultValue={state.values?.code} error={fieldError("code")} />
+      <CodeField
+        key={codeResets}
+        autoFocus
+        defaultValue={codeCleared ? undefined : state.values?.code}
+        error={codeCleared ? undefined : fieldError("code")}
+      />
       <SubmitButton pending={pending} pendingLabel="Verifying…">Verify email</SubmitButton>
     </form>
   );
@@ -142,7 +175,7 @@ const RESEND_COOLDOWN_SECONDS = 30;
  * "Send a new code" link for the verify page. After a send it's replaced by a
  * short countdown, then comes back.
  */
-export function ResendCodeForm({ email }: { email: string }) {
+function ResendCodeForm({ email, onSent }: { email: string; onSent: () => void }) {
   const [state, action, pending] = useActionState(resendVerificationCode, initialFormState);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [handled, setHandled] = useState(state);
@@ -152,6 +185,10 @@ export function ResendCodeForm({ email }: { email: string }) {
     setHandled(state);
     if (state.status === "success") setSecondsLeft(RESEND_COOLDOWN_SECONDS);
   }
+
+  useEffect(() => {
+    if (state.status === "success") onSent();
+  }, [state, onSent]);
 
   useEffect(() => {
     if (secondsLeft <= 0) return;

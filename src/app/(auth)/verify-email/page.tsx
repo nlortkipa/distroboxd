@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ResendCodeForm, VerifyEmailForm } from "@/components/auth/forms";
+import { VerifyEmailFlow } from "@/components/auth/forms";
 import { textLink } from "@/components/ui";
 import { CODE_TTL_MINUTES } from "@/lib/auth/config";
 import { AuthHeading, AuthSwitch } from "../auth-heading";
@@ -32,12 +32,7 @@ async function VerifyEmail({ searchParams }: Pick<PageProps<"/verify-email">, "s
           <>Enter the email you signed up with and the 6-digit code we sent to it.</>
         )}
       </AuthHeading>
-      <VerifyEmailForm email={email} />
-      {email && (
-        <div className="mt-6">
-          <ResendCodeForm email={email} />
-        </div>
-      )}
+      <VerifyEmailFlow email={email} />
       <AuthSwitch>
         Wrong email?{" "}
         <Link href="/sign-up" className={textLink}>
