@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { DistroWall } from "@/components/distro-wall";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { buttonPrimary, buttonSecondary, textLink } from "@/components/ui";
+import { buttonPrimary, buttonSecondary } from "@/components/ui";
 import { getSessionForNav } from "@/lib/auth/session";
 import { ISSUES_URL } from "@/lib/site";
 
@@ -35,18 +35,15 @@ export default function NotFound() {
             <Link href="/" className={buttonPrimary}>
               Go to home page
             </Link>
+            <a href={ISSUES_URL} className={buttonSecondary}>
+              Report a problem
+            </a>
             {/* The static shell leaves sign-in out, so signed-in users never
                 see it flash; guests get it once the session resolves. */}
             <Suspense>
               <GuestSignIn />
             </Suspense>
           </div>
-          <p className="mt-8 text-sm text-muted">
-            Followed a link on distroboxd?{" "}
-            <a href={ISSUES_URL} className={`${textLink} whitespace-nowrap`}>
-              Report the broken link
-            </a>
-          </p>
         </div>
       </main>
 
