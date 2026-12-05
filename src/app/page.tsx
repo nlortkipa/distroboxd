@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CloneSnippet } from "@/components/clone-snippet";
 import { DiaryPreview } from "@/components/diary-preview";
 import { DistroWall } from "@/components/distro-wall";
 import { GitHubIcon } from "@/components/icons";
@@ -8,7 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { StarRating } from "@/components/star-rating";
 import { buttonPrimary, buttonSecondary, textLink } from "@/components/ui";
-import { CONTRIBUTING_URL, ISSUES_URL, LICENSE_URL, REPO_URL } from "@/lib/site";
+import { REPO_URL } from "@/lib/site";
 
 // Below the hero, every section shares one grammar on large screens: the
 // headline owns the left seven columns, copy and actions sit on the right.
@@ -81,48 +80,6 @@ export default function Home() {
           </div>
         </section>
 
-        <section aria-labelledby="source-heading" className="border-t border-line bg-panel/40">
-          <div className={`${container} py-24 sm:py-32`}>
-            <div className={splitRow}>
-              <h2 id="source-heading" className={`${sectionHeading} ${leftCols}`}>
-                Open source, from the first commit.
-              </h2>
-              <p className={`${lead} ${rightCols} max-w-[40ch]`}>
-                distroboxd is built in public on GitHub. Read the code,{" "}
-                <a href={ISSUES_URL} className={textLink}>
-                  report a bug
-                </a>{" "}
-                or pick up an issue. Pull requests are welcome.
-              </p>
-            </div>
-
-            <div className="mt-14 grid gap-12 sm:mt-20 lg:grid-cols-12 lg:items-start lg:gap-x-8">
-              <CloneSnippet className={leftCols} />
-              <div className={rightCols}>
-                <dl className="divide-y divide-line border-y border-line">
-                  <Fact term="License">
-                    <a href={LICENSE_URL} className={textLink}>
-                      MIT
-                    </a>
-                    . Use it, fork it, change it.
-                  </Fact>
-                  <Fact term="Built with">Next.js, TypeScript and Tailwind CSS</Fact>
-                  <Fact term="Workflow">Conventional Commit titles and CI on every pull request</Fact>
-                </dl>
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col">
-                  <a href={REPO_URL} className={buttonPrimary}>
-                    <GitHubIcon className="size-[1.1rem]" />
-                    View source on GitHub
-                  </a>
-                  <a href={CONTRIBUTING_URL} className={buttonSecondary}>
-                    Contributing guide
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
         <section aria-labelledby="start-heading" className="border-t border-line">
           <div className={`${container} ${splitRow} py-24 sm:py-32`}>
             <h2 id="start-heading" className={`${sectionHeading} ${leftCols}`}>
@@ -130,7 +87,12 @@ export default function Home() {
             </h2>
             <div className={rightCols}>
               <p className={`${lead} max-w-[36ch]`}>
-                Make it the first entry in your diary. It&apos;s free.
+                Make it the first entry in your diary. It&apos;s free, and the
+                code is{" "}
+                <a href={REPO_URL} className={textLink}>
+                  open source
+                </a>
+                .
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link href="/sign-up" className={buttonPrimary}>
@@ -176,13 +138,4 @@ function DateSample() {
 
 function QuoteSample() {
   return <span className="font-display -mb-3 text-5xl leading-none text-soft">&ldquo;</span>;
-}
-
-function Fact({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-5 py-4">
-      <dt className="text-sm leading-6 text-muted">{term}</dt>
-      <dd className="leading-6 text-fg">{children}</dd>
-    </div>
-  );
 }
