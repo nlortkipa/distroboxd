@@ -5,7 +5,7 @@ import { DistroWall } from "@/components/distro-wall";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { buttonPrimary, buttonSecondary, textLink } from "@/components/ui";
-import { getSession } from "@/lib/auth/session";
+import { getSessionForNav } from "@/lib/auth/session";
 import { ISSUES_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -56,7 +56,7 @@ export default function NotFound() {
 }
 
 async function GuestSignIn() {
-  if (await getSession()) return null;
+  if (await getSessionForNav()) return null;
 
   return (
     <Link href="/sign-in" className={buttonSecondary}>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getSession } from "@/lib/auth/session";
+import { getSessionForNav } from "@/lib/auth/session";
 import { CONTRIBUTING_URL, ISSUES_URL, LICENSE_URL, REPO_URL } from "@/lib/site";
 import { LogoLink } from "./logo";
 
@@ -45,7 +45,7 @@ export function SiteFooter() {
 }
 
 async function GuestLinks() {
-  if (await getSession()) return null;
+  if (await getSessionForNav()) return null;
 
   return (
     <>
