@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Verify your email" };
 export default function VerifyEmailPage({ searchParams }: PageProps<"/verify-email">) {
   return (
     <Suspense>
-      <RedirectIfSignedIn searchParams={searchParams} />
+      <RedirectIfSignedIn searchParams={searchParams} matchEmail />
       <VerifyEmail searchParams={searchParams} />
     </Suspense>
   );

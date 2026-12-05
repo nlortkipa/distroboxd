@@ -17,7 +17,6 @@ import {
   TextField,
   useFieldErrors,
   useFocusFirstError,
-  useSubmitWithoutReset,
 } from "./fields";
 
 // Validation runs in the server actions so messages stay consistent; native
@@ -31,16 +30,31 @@ function NextField({ next }: { next?: string }) {
   return next ? <input type="hidden" name="next" value={next} /> : null;
 }
 
-/** `id` lets the page's hidden `next` input join the form from outside it. */
-export function SignInForm({ id }: { id?: string }) {
+/**
+ * Like useSubmitWithoutReset, plus the page's ?next=, read when the form is
+ * submitted so it's never missing (these forms only submit through this
+ * handler). The server actions check it, so a tampered value can't redirect
+ * off the site.
+ */
+function useSubmitWithNext(action: (formData: FormData) => void) {
+  return (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next) formData.set("next", next);
+    startTransition(() => action(formData));
+  };
+}
+
+export function SignInForm() {
   const [state, action, pending] = useActionState(signIn, initialFormState);
   const ref = useRef<HTMLFormElement>(null);
   useFocusFirstError(ref, state);
   const { fieldError, onChange } = useFieldErrors(state);
-  const onSubmit = useSubmitWithoutReset(action);
+  const onSubmit = useSubmitWithNext(action);
 
   return (
-    <form id={id} ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
+    <form ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
       <FormNotice state={state} />
       <TextField
         name="identifier"
@@ -63,16 +77,15 @@ export function SignInForm({ id }: { id?: string }) {
   );
 }
 
-/** `id` lets the page's hidden `next` input join the form from outside it. */
-export function SignUpForm({ id }: { id?: string }) {
+export function SignUpForm() {
   const [state, action, pending] = useActionState(signUp, initialFormState);
   const ref = useRef<HTMLFormElement>(null);
   useFocusFirstError(ref, state);
   const { fieldError, onChange } = useFieldErrors(state);
-  const onSubmit = useSubmitWithoutReset(action);
+  const onSubmit = useSubmitWithNext(action);
 
   return (
-    <form id={id} ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
+    <form ref={ref} onSubmit={onSubmit} onChange={onChange} noValidate className="grid gap-5">
       <FormNotice state={state} />
       <TextField
         name="username"
