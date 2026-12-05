@@ -121,6 +121,14 @@ export function SettingsIcon(props: IconProps) {
   );
 }
 
+export function CloseIcon(props: IconProps) {
+  return (
+    <Stroke {...props}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </Stroke>
+  );
+}
+
 export function SpinnerIcon({ className = "", ...props }: IconProps) {
   return (
     <svg

@@ -120,6 +120,43 @@
 
 
 /* ------------------------------------------------------------------ */
+/* Modal dialogs (src/components/dialog.tsx)                          */
+/* ------------------------------------------------------------------ */
+
+.modal[open] {
+  animation: modal-in 220ms var(--ease-out-strong);
+}
+
+.modal[open]::backdrop {
+  animation: modal-backdrop-in 220ms ease-out;
+}
+
+/* The page behind a modal doesn't scroll. */
+html:has(.modal[open]) {
+  overflow: hidden;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.97);
+  }
+}
+
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal[open],
+  .modal[open]::backdrop {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Distro wall                                                        */
 /* ------------------------------------------------------------------ */
 

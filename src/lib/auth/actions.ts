@@ -9,7 +9,7 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import type { FormState } from "./form-state";
 import { authHref, safeNextPath } from "./next-path";
-import { LIMITS, clientIp, consume, consumeAll, retryMessage } from "./rate-limit";
+import { LIMITS, clientIp, consumeAll, retryMessage } from "./rate-limit";
 import { getAuth } from "./server";
 import { getSession } from "./session";
 import {
@@ -26,7 +26,6 @@ type EmailField = "email";
 type VerifyField = "email" | "code";
 type UsernameField = "username";
 type PasswordChangeField = "currentPassword" | "newPassword";
-type EmailChangeField = "email" | "code";
 type DeleteField = "password";
 
 function hasErrors(errors: Record<string, string | undefined>) {
@@ -384,98 +383,6 @@ export async function changePassword(
     status: "success",
     message: "Password changed. You've been signed out on every other device.",
   };
-}
-
-/**
- * First step of changing email: sends a code to the new address. Also used to
- * send a new code. Signed-in users can already learn whether an email has an
- * account by signing up with it, so saying so here reveals nothing new.
- */
-export async function requestEmailChange(
-  _prev: FormState<EmailChangeField>,
-  formData: FormData,
-): Promise<FormState<EmailChangeField>> {
-  const { user } = await requireSettingsSession();
-  const email = normalizeEmail(readString(formData, "email"));
-  const values = { email };
-
-  const error =
-    validateEmail(email) ?? (email === user.email.toLowerCase() ? "That's already your email." : undefined);
-  if (error) return { status: "invalid", fieldErrors: { email: error }, message: error, values };
-
-  // The user's own limit first, so a refused or pointless request (the
-  // address is taken) doesn't use up the address's and IP's shared limits,
-  // which sign up and verification codes also count against.
-  const userLimit = await consume(`code-email:user:${user.id}`, LIMITS.codeEmailsPerAddress);
-  if (!userLimit.ok) return { status: "error", message: retryMessage(userLimit.retryAfter), values };
-
-  if (await emailHasAccount(email)) {
-    const message = "An account with this email already exists.";
-    return { status: "invalid", fieldErrors: { email: message }, message, values };
-  }
-
-  const limit = await consumeAll([
-    [`code-email:address:${email}`, LIMITS.codeEmailsPerAddress],
-    [`code-email:ip:${await clientIp()}`, LIMITS.codeEmailsPerIp],
-  ]);
-  if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter), values };
-
-  try {
-    await getAuth().api.requestEmailChangeEmailOTP({ body: { newEmail: email }, headers: await headers() });
-  } catch (error) {
-    // Better Auth's email check is stricter than ours (e.g. ".name@example.com").
-    if (authErrorCode(error) === "INVALID_EMAIL") {
-      const message = "Enter an email address like name@example.com.";
-      return { status: "invalid", fieldErrors: { email: message }, message, values };
-    }
-    throw error;
-  }
-  return { status: "success", values };
-}
-
-/** Second step of changing email: checks the code and switches to the new address. */
-export async function confirmEmailChange(
-  _prev: FormState<EmailChangeField>,
-  formData: FormData,
-): Promise<FormState<EmailChangeField>> {
-  await requireSettingsSession();
-  const email = normalizeEmail(readString(formData, "email"));
-  const code = readString(formData, "code").replace(/\s/g, "");
-  const values = { email, code };
-
-  if (validateEmail(email)) {
-    return { status: "error", message: "Something went wrong. Enter your new email again.", values };
-  }
-  const codeError = validateCode(code);
-  if (codeError) return { status: "invalid", fieldErrors: { code: codeError }, values };
-
-  const limit = await consumeAll([[`code-check:ip:${await clientIp()}`, LIMITS.codeChecksPerIp]]);
-  if (!limit.ok) return { status: "error", message: retryMessage(limit.retryAfter), values };
-
-  // Taken since the code was sent.
-  if (await emailHasAccount(email)) {
-    return { status: "error", message: "An account with this email now exists. Choose another email.", values };
-  }
-
-  try {
-    await getAuth().api.changeEmailEmailOTP({ body: { newEmail: email, otp: code }, headers: await headers() });
-  } catch (error) {
-    const errorCode = authErrorCode(error) ?? "";
-    const message = CODE_ERRORS[errorCode];
-    if (message) {
-      return {
-        status: "invalid",
-        fieldErrors: { code: message },
-        values,
-        needsNewCode: DEAD_CODE_ERRORS.has(errorCode),
-      };
-    }
-    throw error;
-  }
-
-  // The page shows the current email.
-  refresh();
-  return { status: "success", message: `Your email is now ${email}.`, values: {} };
 }
 
 export async function deleteAccount(
