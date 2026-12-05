@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
 import {
   resendVerificationCode,
   signIn,
   signUp,
   verifyEmail,
 } from "@/lib/auth/actions";
-import { initialFormState } from "@/lib/auth/form-state";
+import { type FormState, initialFormState } from "@/lib/auth/form-state";
 import { PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN } from "@/lib/auth/validation";
 import {
   CodeField,
@@ -139,19 +139,39 @@ export function VerifyEmailFlow({ email }: { email?: string }) {
   );
 }
 
+/** A verify result, tagged with the code it was for (counted by resends). */
+type VerifyState = FormState<"email" | "code"> & { codeResets?: number };
+
 function VerifyEmailForm({ email, codeResets }: { email?: string; codeResets: number }) {
-  const [state, action, pending] = useActionState(verifyEmail, initialFormState);
+  const [state, action, pending] = useActionState(
+    async (prev: VerifyState, { formData, codeResets }: { formData: FormData; codeResets: number }) => ({
+      ...(await verifyEmail(prev, formData)),
+      codeResets,
+    }),
+    initialFormState as VerifyState,
+  );
   const ref = useRef<HTMLFormElement>(null);
   useFocusFirstError(ref, state);
   const { fieldError, onChange } = useFieldErrors(state);
-  const onSubmit = useSubmitWithoutReset(action);
 
-  // A new code clears the code input and its error until the next submit.
-  const [seen, setSeen] = useState({ state, codeResets });
-  const [codeCleared, setCodeCleared] = useState(false);
-  if (state !== seen.state || codeResets !== seen.codeResets) {
-    setSeen({ state, codeResets });
-    setCodeCleared(codeResets !== seen.codeResets);
+  // A result for a code that has since been replaced no longer applies: the
+  // code input and its error are cleared. Comparing against the code the
+  // submit was for also covers a resend that finishes before the verify does.
+  const codeCleared = state.codeResets !== undefined && state.codeResets !== codeResets;
+
+  // After an expired or used-up code, block submitting until a new code is
+  // sent: any further try would only fail with a misleading "wrong code".
+  // Only when the email is known, since that's when the resend link is shown.
+  // The error stays visible while locked, even if the code is edited.
+  const locked = Boolean(email && state.needsNewCode && !codeCleared);
+  const codeError = locked ? state.fieldErrors?.code : codeCleared ? undefined : fieldError("code");
+
+  // Like useSubmitWithoutReset, plus the code the submit is for.
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (locked) return;
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => action({ formData, codeResets }));
   }
 
   return (
@@ -162,9 +182,11 @@ function VerifyEmailForm({ email, codeResets }: { email?: string; codeResets: nu
         key={codeResets}
         autoFocus
         defaultValue={codeCleared ? undefined : state.values?.code}
-        error={codeCleared ? undefined : fieldError("code")}
+        error={codeError}
       />
-      <SubmitButton pending={pending} pendingLabel="Verifying…">Verify email</SubmitButton>
+      <SubmitButton pending={pending} pendingLabel="Verifying…" disabled={locked}>
+        Verify email
+      </SubmitButton>
     </form>
   );
 }

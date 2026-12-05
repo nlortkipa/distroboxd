@@ -50,6 +50,9 @@ const CODE_ERRORS: Record<string, string> = {
   USER_NOT_FOUND: "That code isn't right. Check the email and try again.",
 };
 
+/** Errors after which the code is dead and only a new one can work. */
+const DEAD_CODE_ERRORS = new Set(["OTP_EXPIRED", "TOO_MANY_ATTEMPTS"]);
+
 // ---------------------------------------------------------------------------
 // Sign in
 // ---------------------------------------------------------------------------
@@ -219,8 +222,16 @@ export async function verifyEmail(
     // Marks the email verified and signs the user in.
     await getAuth().api.verifyEmailOTP({ body: { email, otp: code }, headers: await headers() });
   } catch (error) {
-    const message = CODE_ERRORS[authErrorCode(error) ?? ""];
-    if (message) return { status: "invalid", fieldErrors: { code: message }, values };
+    const errorCode = authErrorCode(error) ?? "";
+    const message = CODE_ERRORS[errorCode];
+    if (message) {
+      return {
+        status: "invalid",
+        fieldErrors: { code: message },
+        values,
+        needsNewCode: DEAD_CODE_ERRORS.has(errorCode),
+      };
+    }
     throw error;
   }
 

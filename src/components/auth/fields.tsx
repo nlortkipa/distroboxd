@@ -117,16 +117,19 @@ export function SubmitButton({
   children,
   pending,
   pendingLabel,
+  disabled = false,
 }: {
   children: ReactNode;
   pending: boolean;
   pendingLabel: string;
+  /** Blocks submitting for a reason other than a request in flight. */
+  disabled?: boolean;
 }) {
   return (
     <button
       type="submit"
-      disabled={pending}
-      className="mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ember font-semibold text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-ember-soft active:scale-[0.98] disabled:cursor-wait disabled:opacity-75"
+      disabled={pending || disabled}
+      className={`mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ember font-semibold text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-ember-soft active:scale-[0.98] disabled:opacity-75 disabled:active:scale-100 ${pending ? "disabled:cursor-wait" : "disabled:cursor-not-allowed disabled:hover:bg-ember"}`}
     >
       {pending && <SpinnerIcon />}
       {pending ? pendingLabel : children}
