@@ -67,3 +67,8 @@ In Vercel, the Preview environment has its own `BETTER_AUTH_SECRET` and `EMAIL_T
 ## Reporting security issues
 
 Do not open a public issue. See [SECURITY.md](SECURITY.md).
+## Requesting or adding a distro
+
+Missing a distro? Open a "Distro request" issue with the name, homepage, first release year, logo source/licence, and brand colour.
+
+To add one yourself: add the logo symbol to `public/distro-logos.svg` (respect the logo's licence; see the comment at the top of that file) and add the entry to `src/lib/distros.ts`. If the catalog moves to the database (#25), this will become a data migration instead.

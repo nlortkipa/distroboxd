@@ -1,0 +1,47 @@
+﻿name: Distro request
+description: Request a distro to be added to the catalog
+labels: ["type: feature", "needs triage", "distro request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before requesting, check the catalog and existing issues to avoid duplicates.
+        Logos need a compatible licence (see the comment at the top of `public/distro-logos.svg`).
+  - type: input
+    id: name
+    attributes:
+      label: Distro name
+      placeholder: e.g. Fedora Linux
+    validations:
+      required: true
+  - type: input
+    id: homepage
+    attributes:
+      label: Homepage URL
+      placeholder: https://...
+    validations:
+      required: true
+  - type: input
+    id: year
+    attributes:
+      label: Year of first release
+      placeholder: e.g. 2003
+  - type: textarea
+    id: logo
+    attributes:
+      label: Logo source and licence
+      description: Where the logo comes from and its licence (e.g. a Simple Icons slug, or a link to the project's brand assets and licence). Logos need a compatible licence.
+      placeholder: |
+        Source:
+        Licence:
+  - type: input
+    id: color
+    attributes:
+      label: Brand colour
+      description: The project's brand colour (hex). Lighten if needed for contrast on a dark background.
+      placeholder: "#51a2da"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Any other context that helps add this distro.
