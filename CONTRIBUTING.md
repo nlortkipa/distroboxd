@@ -38,6 +38,27 @@ New tables, columns and changes to production data are SQL migrations in `drizzl
 
 Add `!` after the type for breaking changes: `feat!: drop support for docker < 20`.
 
+## Preview deployments
+
+PRs are not deployed automatically. When the maintainer wants to try a PR, they review it and apply the `preview` label. The [Preview workflow](.github/workflows/preview.yml) then:
+
+1. Removes the label. It approves only the commit that was reviewed, so later pushes are not deployed until the label is applied again.
+2. Creates a fresh Neon database branch, `preview/pr-<number>`, from a seeded non-production branch.
+3. Deploys that commit to Vercel and comments the URL on the PR. Previews require a Vercel login with access to the project.
+
+Previews are temporary. Closing the PR (merged or not) deletes its database branch and deployments, and both are deleted 3 days after they were created even if the PR stays open.
+
+### Maintainer setup
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Secret | `VERCEL_TOKEN` | Vercel access token scoped to the team |
+| Variable | `VERCEL_ORG_ID` | Team ID (`orgId` in `.vercel/project.json`) |
+| Variable | `VERCEL_PROJECT_ID` | Project ID (`projectId` in `.vercel/project.json`) |
+| Secret | `NEON_API_KEY` | Neon API key (optional until the app has a database) |
+| Variable | `NEON_PROJECT_ID` | Neon project ID. Leave unset to deploy previews without a database |
+| Variable | `NEON_PREVIEW_PARENT_BRANCH` | Seeded branch to copy, for example `dev`. Never production |
+
 ## Releases
 
 [release-please](https://github.com/googleapis/release-please) keeps a release PR open that bumps the version and updates `CHANGELOG.md` from the commits on `main`. Merging that PR tags a release and publishes it on GitHub.

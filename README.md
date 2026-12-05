@@ -51,7 +51,7 @@ SMTP_PASSWORD=your-app-password
 - [Database](docs/database.md): schema changes, data changes and how they reach production.
 - [Email](docs/email.md): how emails are sent and which providers work.
 
-Preview deployments are disabled. Every merge to `main` deploys to production at https://distroboxd.vercel.app.
+Every merge to `main` deploys to production at https://distroboxd.vercel.app. PRs get a preview deployment only when the maintainer approves one. See [Preview deployments](CONTRIBUTING.md#preview-deployments).
 
 ## Contributing
 
