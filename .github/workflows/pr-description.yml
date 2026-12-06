@@ -103,7 +103,8 @@ jobs:
             const isUi = (f) =>
               (/^src\/.*\.(tsx|jsx|css)$/.test(f) && !/\.(test|spec)\.[jt]sx?$/.test(f)) ||
               /^public\//.test(f);
-            const ui = files.filter((f) => isUi(f.filename));
+            // Check both sides of a rename: moving a file out of public/ also changes UI.
+            const ui = files.filter((f) => isUi(f.filename) || (f.previous_filename && isUi(f.previous_filename)));
             if (ui.length) {
               const shots = section('Screenshots');
               const changed = ui.filter((f) => f.status !== 'added');
