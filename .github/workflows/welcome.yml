@@ -24,5 +24,6 @@ jobs:
             Thanks for your first pull request to Distroboxd! 🎉
             A few things to know:
             - The PR title must follow [Conventional Commits](https://www.conventionalcommits.org/) (e.g. `feat: add distro search`). It becomes the commit message on `main`.
+            - Fill in every section of the PR template. UI changes need before/after screenshots (new UI: after only), and AI agents must state their model. The `PR description` check enforces both.
             - CodeRabbit will post an automated AI review. Address or reply to its comments; a maintainer does the final review.
             - See [CONTRIBUTING.md](https://github.com/${{ github.repository }}/blob/main/CONTRIBUTING.md) for details.

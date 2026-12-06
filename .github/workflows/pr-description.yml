@@ -1,0 +1,118 @@
+name: PR description
+
+# Validates the PR body against .github/PULL_REQUEST_TEMPLATE.md:
+#  - "AI assistance": exactly one box ticked; agents must name their model.
+#  - "Screenshots": required when UI files change (before + after) or are
+#    added (after only), unless "No visible UI change" is ticked.
+# The body is only parsed in JavaScript, never interpolated into a shell.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    name: PR description
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+
+            // Dependency bots don't use the template.
+            if (['dependabot[bot]', 'renovate[bot]'].includes(pr.user.login)) {
+              core.info(`Skipping for ${pr.user.login}.`);
+              return;
+            }
+
+            const problems = [];
+            const body = (pr.body || '').replace(/<!--[\s\S]*?-->/g, '').replace(/\r/g, '');
+
+            const section = (name) => {
+              const re = new RegExp(`^##\\s+${name}\\s*$([\\s\\S]*?)(?=^##\\s|(?![\\s\\S]))`, 'im');
+              const m = body.match(re);
+              return m ? m[1] : null;
+            };
+            const ticked = (text, label) =>
+              new RegExp(`^\\s*[-*]\\s*\\[[xX]\\]\\s*${label}`, 'm').test(text);
+
+            // ---- AI assistance -------------------------------------------------
+            const ai = section('AI assistance');
+            let noAi = false;
+            if (ai === null) {
+              problems.push('Missing the "## AI assistance" section from the PR template.');
+            } else {
+              noAi = ticked(ai, 'No AI was used');
+              const assisted = ticked(ai, 'AI-assisted');
+              const agent = ticked(ai, 'This PR was created by an AI agent');
+              const count = [noAi, assisted, agent].filter(Boolean).length;
+              if (count !== 1) {
+                problems.push(`Tick exactly one box under "AI assistance" (found ${count}).`);
+              }
+              const model = (ai.match(/^\s*Model:[ \t]*(.*)$/m) || [])[1]?.trim() ?? '';
+              if (agent && !model) {
+                problems.push('PRs created by an AI agent must fill in "Model:" with the exact model and tool, e.g. "Model: Claude Opus 5.5 (claude-opus-5-5) via Claude Code".');
+              }
+
+              // Commits co-authored by an AI tool can't claim "No AI".
+              const commits = await github.paginate(github.rest.pulls.listCommits, {
+                owner, repo, pull_number: pr.number, per_page: 100,
+              });
+              const aiTrailer = /^co-authored-by:.*\b(claude|anthropic|copilot|codex|openai|chatgpt|gemini|cursor|devin|jules|aider|windsurf|cline)\b/im;
+              const aiCommit = commits.find((c) => aiTrailer.test(c.commit.message));
+              if (noAi && aiCommit) {
+                problems.push(`"No AI was used" is ticked, but commit ${aiCommit.sha.slice(0, 7)} has an AI co-author trailer.`);
+              }
+              if (pr.user.type === 'Bot' && !agent) {
+                problems.push(`This PR was opened by ${pr.user.login}: tick "This PR was created by an AI agent" and fill in "Model:".`);
+              }
+            }
+
+            // ---- Screenshots ---------------------------------------------------
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number: pr.number, per_page: 100,
+            });
+            const isUi = (f) =>
+              (/^src\/.*\.(tsx|jsx|css)$/.test(f) && !/\.(test|spec)\.[jt]sx?$/.test(f)) ||
+              /^public\//.test(f);
+            const ui = files.filter((f) => isUi(f.filename));
+            if (ui.length) {
+              const shots = section('Screenshots');
+              const changed = ui.filter((f) => f.status !== 'added');
+              const need = changed.length ? 2 : 1;
+              const list = ui.map((f) => `\`${f.filename}\` (${f.status})`).join(', ');
+              if (shots === null) {
+                problems.push(`UI files changed (${list}) but the "## Screenshots" section is missing.`);
+              } else if (ticked(shots, 'No visible UI change')) {
+                core.notice('"No visible UI change" is ticked; reviewers should confirm.');
+              } else {
+                const images =
+                  (shots.match(/!\[[^\]]*\]\([^)]+\)/g) || []).length +
+                  (shots.match(/<img\b[^>]*\bsrc=/gi) || []).length +
+                  (shots.match(/^\s*https:\/\/github\.com\/user-attachments\/assets\/\S+\s*$/gm) || []).length;
+                if (images < need) {
+                  problems.push(
+                    changed.length
+                      ? `This PR changes existing UI (${list}). Add BEFORE and AFTER screenshots under "Screenshots" (found ${images} image(s), need at least 2), or tick "No visible UI change".`
+                      : `This PR adds new UI (${list}). Add screenshots of it under "Screenshots" (found ${images} image(s), need at least 1).`,
+                  );
+                }
+              }
+            }
+
+            // ---- Report --------------------------------------------------------
+            if (problems.length) {
+              await core.summary
+                .addHeading('PR description needs changes')
+                .addList(problems)
+                .addRaw('Edit the PR description; this check re-runs automatically.')
+                .write();
+              core.setFailed(problems.join('\n'));
+            } else {
+              core.info('PR description looks good.');
+            }

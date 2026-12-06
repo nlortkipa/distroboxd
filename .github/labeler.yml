@@ -51,4 +51,5 @@ ai-tooling:
           - .claude/**
           - AGENTS.md
           - CLAUDE.md
+          - GEMINI.md
           - .coderabbit.yaml

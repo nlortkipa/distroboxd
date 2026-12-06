@@ -23,6 +23,8 @@ For bigger changes, open an issue or discussion first so we can agree on the app
 4. Automated checks run on every PR:
    - **CI**: repo linting plus app lint and build. The `CI OK` check must pass.
    - **PR title**: must follow Conventional Commits (see below).
+   - **PR description**: checks the [screenshots](#screenshots-for-ui-changes) and
+     [AI disclosure](#ai-assisted-and-agent-contributions) sections of the template.
    - **CodeRabbit**: an AI reviewer posts a summary and review comments. Fix
      what is valid and reply to anything you disagree with. You can talk to it
      in comments with `@coderabbitai`.
@@ -77,6 +79,18 @@ pnpm build      # production build + type check
 
 This project uses a recent Next.js with breaking changes. Read [AGENTS.md](AGENTS.md) before changing app code.
 
+## Screenshots for UI changes
+
+If your PR touches UI (`.tsx`/`.css` under `src/`, or anything in `public/`), the
+**Screenshots** section of the PR template is required:
+
+- **Changed UI:** add **before and after** screenshots.
+- **New UI:** add **after** screenshots only. There's nothing to compare against.
+- Include a mobile-width screenshot if the layout changes.
+- Drag images into the PR description to upload them. Don't commit them.
+- If the change has no visible effect (a refactor, for example), tick
+  **No visible UI change** instead. Reviewers will check that this is true.
+
 ## Code style
 
 - An [`.editorconfig`](.editorconfig) defines whitespace rules. Most editors
@@ -93,11 +107,25 @@ typos            # cargo install typos-cli, or your distro's package
 actionlint       # only if you changed .github/workflows
 ```
 
-## AI-assisted contributions
+## AI-assisted and agent contributions
 
-You may use AI tools. You are still responsible for what you submit: understand
-it, test it, and be ready to explain it in review. Agent skills used in this
-repository live in [`.agents/skills`](.agents/skills).
+AI tools and coding agents are welcome. You are still responsible for what you
+submit: understand it, test it, and be ready to explain it in review.
+
+Every PR must fill in the **AI assistance** section of the template by ticking
+exactly one box:
+
+- **No AI was used.**
+- **AI-assisted:** a human wrote or reviewed every line.
+- **Created by an AI agent:** the agent must also fill in `Model:` with the exact
+  model and tool, e.g. `Model: Claude Opus 5.5 (claude-opus-5-5) via Claude Code`.
+
+The `PR description` check enforces this. It also fails if "No AI was used" is
+ticked while a commit carries an AI `Co-Authored-By` trailer.
+
+Agents get these rules from [`AGENTS.md`](AGENTS.md), which most coding agents load
+automatically. `CLAUDE.md` and `GEMINI.md` import it for Claude Code and Gemini CLI.
+Agent skills used in this repository live in [`.agents/skills`](.agents/skills).
 
 ## Reporting security issues
 

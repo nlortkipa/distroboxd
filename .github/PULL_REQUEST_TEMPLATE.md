@@ -3,6 +3,8 @@ PR title must follow Conventional Commits, e.g.
   feat(reviews): add star rating to review form
   fix: handle distros without a release date
 It becomes the squash-commit message on `main`.
+
+Fill in every section. Don't delete headings: the "PR description" check reads them.
 -->
 
 ## What & why
@@ -13,7 +15,37 @@ Closes #
 
 ## How to test
 
-<!-- Steps a reviewer can follow to verify the change. Screenshots for UI changes. -->
+<!-- Steps a reviewer can follow to verify the change. -->
+
+## Screenshots
+
+<!--
+Required if this PR changes or adds UI (the check looks at .tsx, .css and public/ files).
+- Changed UI: add BEFORE and AFTER screenshots.
+- New UI: add AFTER screenshots only (leave Before empty).
+Drag images into this box to upload them. Include a mobile width if layout changed.
+If nothing visible changes (e.g. a refactor), tick the box below instead.
+-->
+
+| Before | After |
+| ------ | ----- |
+|        |       |
+
+- [ ] No visible UI change
+
+## AI assistance
+
+<!--
+Required. Tick exactly one box.
+AI agents: tick "created by an AI agent" and fill in Model with the exact model and tool,
+e.g. "Claude Opus 5.5 (claude-opus-5-5) via Claude Code" or "GPT-5 via Codex CLI".
+-->
+
+- [ ] No AI was used
+- [ ] AI-assisted (a human wrote or reviewed every line)
+- [ ] This PR was created by an AI agent
+
+Model:
 
 ## Checklist
 
