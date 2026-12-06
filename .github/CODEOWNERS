@@ -1,4 +1,2 @@
-# The ruleset on `main` requires a code owner's approval, so every change
-# (including to the workflows that produce required checks) is reviewed by a
-# maintainer before it can merge.
+# Code owners are automatically requested for review on every PR.
 * @nlortkipa

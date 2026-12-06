@@ -29,9 +29,8 @@ For bigger changes, open an issue or discussion first so we can agree on the app
      what is valid and reply to anything you disagree with. You can talk to it
      in comments with `@coderabbitai`.
    - **Labels** are added automatically from the files you changed and the PR title.
-5. A maintainer (code owner) must approve the PR, and pushes after the approval
-   need a new one. All review conversations must be resolved. The maintainer then
-   **squash-merges** it.
+5. A maintainer reviews the PR. Once all checks pass and every review
+   conversation is resolved, the maintainer **squash-merges** it.
 
 ## Pull request titles
 
