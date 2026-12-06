@@ -4,7 +4,8 @@ name: PR labels
 # PRs from forks. It never checks out or runs code from the PR.
 on:
   pull_request_target:
-    types: [opened, edited, reopened, synchronize]
+    # `closed` re-labels on merge so release notes reflect the final title.
+    types: [opened, edited, reopened, synchronize, closed]
 
 permissions:
   contents: read
@@ -29,7 +30,11 @@ jobs:
         uses: actions/github-script@v9
         with:
           script: |
-            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+            // Read the current title, not the (possibly stale) event payload.
+            const { data: pr } = await github.rest.pulls.get({
+              owner, repo, pull_number: context.payload.pull_request.number,
+            });
             const map = {
               feat: 'enhancement',
               fix: 'bug',
@@ -49,7 +54,6 @@ jobs:
             if (m && map[m[1]]) wanted.add(map[m[1]]);
             if (m && m[3]) wanted.add('breaking change');
 
-            const { owner, repo } = context.repo;
             // Read labels fresh: the labeler step above may have changed them.
             const current = (
               await github.rest.issues.listLabelsOnIssue({ owner, repo, issue_number: pr.number, per_page: 100 })
