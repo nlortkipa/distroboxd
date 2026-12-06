@@ -1,0 +1,48 @@
+name: 🐛 Bug report
+description: Something isn't working as expected.
+labels: [bug, needs triage]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report a bug! Please search [existing issues](https://github.com/nlortkipa/distroboxd/issues) first.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...'
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser / OS / version, if relevant.
+      placeholder: Firefox 140 on Fedora 43
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, logs or extra context
+      render: text
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and this hasn't been reported yet.
+          required: true

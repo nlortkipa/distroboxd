@@ -1,0 +1,17 @@
+name: 📝 Documentation
+description: Report missing, wrong or unclear documentation.
+labels: [documentation, needs triage]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where?
+      description: File or URL of the docs in question.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What should change?
+    validations:
+      required: true

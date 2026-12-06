@@ -1,0 +1,18 @@
+# Categories for GitHub's auto-generated release notes. Labels come from the
+# PR title type (see .github/workflows/pr-labels.yml).
+changelog:
+  exclude:
+    labels: [skip-changelog]
+  categories:
+    - title: ⚠️ Breaking changes
+      labels: [breaking change]
+    - title: ✨ Features
+      labels: [enhancement]
+    - title: 🐛 Bug fixes
+      labels: [bug]
+    - title: ⚡ Performance
+      labels: [performance]
+    - title: 📝 Documentation
+      labels: [documentation]
+    - title: 🧰 Maintenance
+      labels: ["*"]

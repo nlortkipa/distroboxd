@@ -1,0 +1,67 @@
+name: PR labels
+
+# `pull_request_target` runs in the context of the base branch so it can label
+# PRs from forks. It never checks out or runs code from the PR.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    name: Label PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label by changed files
+        uses: actions/labeler@v7
+        with:
+          sync-labels: true
+
+      - name: Label by PR title type
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const map = {
+              feat: 'enhancement',
+              fix: 'bug',
+              docs: 'documentation',
+              perf: 'performance',
+              refactor: 'refactor',
+              test: 'tests',
+              build: 'build',
+              ci: 'ci',
+              chore: 'chore',
+              revert: 'revert',
+              style: 'chore',
+            };
+            const typeLabels = new Set(Object.values(map));
+            const m = pr.title.match(/^(\w+)(\([^)]*\))?(!)?:/);
+            const wanted = new Set();
+            if (m && map[m[1]]) wanted.add(map[m[1]]);
+            if (m && m[3]) wanted.add('breaking change');
+
+            const { owner, repo } = context.repo;
+            // Read labels fresh: the labeler step above may have changed them.
+            const current = (
+              await github.rest.issues.listLabelsOnIssue({ owner, repo, issue_number: pr.number, per_page: 100 })
+            ).data.map((l) => l.name);
+            // `documentation` and `ci` are also area labels owned by the
+            // labeler step, so this step only ever adds them, never removes.
+            const areaLabels = new Set(['documentation', 'ci']);
+            const managed = new Set(
+              [...typeLabels, 'breaking change'].filter((l) => !areaLabels.has(l)),
+            );
+
+            for (const name of current) {
+              if (managed.has(name) && !wanted.has(name)) {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name });
+              }
+            }
+            const toAdd = [...wanted].filter((l) => !current.includes(l));
+            if (toAdd.length) {
+              await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: toAdd });
+            }
