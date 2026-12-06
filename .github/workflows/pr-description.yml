@@ -65,19 +65,25 @@ jobs:
               });
               // Match AI tools by their identity (email), not by name, so human
               // co-authors called e.g. "Claude" or "Jules" don't match.
-              const aiIdentity = new RegExp(
-                '<[^>]*(' +
+              // Extract each co-author's email and match it exactly (whole address).
+              const aiEmail = new RegExp(
+                '^(?:' +
                   [
-                    String.raw`@(anthropic\.com|openai\.com|cursor\.com|cursor\.sh|aider\.chat|codeium\.com|windsurf\.com|cline\.bot|devin\.ai)`,
+                    String.raw`[^@\s]+@(?:anthropic\.com|openai\.com|cursor\.com|cursor\.sh|aider\.chat|codeium\.com|windsurf\.com|cline\.bot|devin\.ai)`,
                     String.raw`copilot@github\.com`,
-                    String.raw`\+copilot@users\.noreply\.github\.com`,
-                    String.raw`\+(copilot-swe-agent|devin-ai-integration|google-labs-jules|claude|chatgpt-codex-connector|gemini-code-assist|cursor)\[bot\]@users\.noreply\.github\.com`,
+                    String.raw`(?:\d+\+)?copilot@users\.noreply\.github\.com`,
+                    String.raw`(?:\d+\+)?(?:copilot-swe-agent|devin-ai-integration|google-labs-jules|claude|chatgpt-codex-connector|gemini-code-assist|cursor)\[bot\]@users\.noreply\.github\.com`,
                   ].join('|') +
-                  ')>',
+                  ')$',
                 'i',
               );
-              const trailers = (msg) => msg.split('\n').filter((l) => /^\s*co-authored-by:/i.test(l));
-              const aiCommit = commits.find((c) => trailers(c.commit.message).some((t) => aiIdentity.test(t)));
+              const coAuthorEmails = (msg) =>
+                msg
+                  .split('\n')
+                  .map((l) => l.match(/^\s*co-authored-by:.*<([^>]+)>\s*$/i))
+                  .filter(Boolean)
+                  .map((m) => m[1].trim());
+              const aiCommit = commits.find((c) => coAuthorEmails(c.commit.message).some((e) => aiEmail.test(e)));
               // The API returns at most 250 commits per PR; fail rather than skip the rest.
               if (noAi && commits.length < pr.commits) {
                 problems.push(`Could only inspect ${commits.length} of ${pr.commits} commits for AI co-author trailers. Squash or split the PR.`);
