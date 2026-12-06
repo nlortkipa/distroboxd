@@ -1,0 +1,55 @@
+# Area labels applied automatically by .github/workflows/pr-labels.yml
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.md"
+          - docs/**
+
+app:
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/**
+          - next.config.*
+          - tsconfig.json
+          - eslint.config.*
+
+auth:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/app/(auth)/**"
+          - src/components/auth/**
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+
+assets:
+  - changed-files:
+      - any-glob-to-any-file:
+          - assets/**
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - package.json
+          - pnpm-workspace.yaml
+          - "**/package-lock.json"
+          - "**/pnpm-lock.yaml"
+          - "**/yarn.lock"
+          - "**/bun.lock*"
+          - "**/Cargo.lock"
+          - "**/go.sum"
+          - "**/requirements*.txt"
+          - "**/poetry.lock"
+          - "**/uv.lock"
+
+ai-tooling:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .agents/**
+          - .claude/**
+          - AGENTS.md
+          - CLAUDE.md
+          - GEMINI.md
+          - .coderabbit.yaml

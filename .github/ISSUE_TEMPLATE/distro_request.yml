@@ -1,0 +1,38 @@
+name: 🐧 Add or fix a distro
+description: Request a distribution be added to the catalog, or correct its details.
+title: "Distro: "
+labels: [distro data, needs triage]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Request type
+      options:
+        - Add a new distro
+        - Fix details of an existing distro
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Distro name
+      placeholder: e.g. NixOS
+    validations:
+      required: true
+  - type: input
+    id: homepage
+    attributes:
+      label: Official website
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: based_on
+    attributes:
+      label: Based on
+      placeholder: e.g. Arch, Debian, independent
+  - type: textarea
+    id: details
+    attributes:
+      label: Details or corrections
+      description: Anything else we should know (desktop environments, release model, logo source, ...).
