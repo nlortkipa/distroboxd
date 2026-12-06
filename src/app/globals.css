@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+/*
+  Accents come from the logo's two dots (orange + sky). The neutrals are a
+  near-black ramp so posters and the accents carry all the color.
+*/
+@theme {
+  /* Page is nearly black; surfaces step up in small, cool increments. */
+  --color-night: #060708;
+  --color-ink: #0c0e11;
+  --color-slab: #15181c;
+  --color-rule: #1f2329;
+  --color-haze: #7d848e;
+  --color-mist: #aab1ba;
+  --color-snow: #f3f4f6;
+  --color-ember: #ff8000;
+  --color-ember-hi: #ff9a33;
+  --color-sky: #40bcf4;
+  --color-danger: #ff6b6b;
+
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    /* Keeps in-page jumps and focused elements clear of the fixed header. */
+    scroll-padding-top: 5rem;
+    background: var(--color-night);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
+  body {
+    background: var(--color-night);
+    color: var(--color-snow);
+    font-family: var(--font-sans);
+    touch-action: manipulation;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-ember) 55%, transparent);
+    color: var(--color-snow);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-sky);
+    outline-offset: 3px;
+  }
+}
+
+/* ---------- Poster wall ---------- */
+
+@keyframes wall-up {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes wall-down {
+  from {
+    transform: translate3d(0, -50%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.wall-track {
+  animation: wall-up var(--wall-duration, 90s) linear infinite;
+  will-change: transform;
+}
+
+.wall-track[data-direction="down"] {
+  animation-name: wall-down;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-track {
+    animation: none;
+  }
+}
+
+/* Page-load reveal: the one orchestrated moment. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 900ms var(--ease-out-quint) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}
