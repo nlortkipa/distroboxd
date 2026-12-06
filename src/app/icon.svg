@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500" role="img" aria-labelledby="title desc">
+  <title id="title">Distroboxd — Seated Tux</title>
+  <desc id="desc">A seated black-and-white penguin with outstretched flippers and orange feet. Orange and blue dots flank the penguin on a charcoal disc.</desc>
+  <circle cx="250" cy="250" r="250" fill="#202830"/>
+  <circle cx="131" cy="250" r="70" fill="#ff8000"/>
+  <circle cx="369" cy="250" r="70" fill="#40bcf4"/>
+  <path fill="#10161b" d="M250 174C223 174 217 196 216 221C215 240 194 254 183 274Q174 294 188 290L206 279C201 302 218 319 250 319S299 302 294 279L312 290Q326 294 317 274C306 254 285 240 284 221C283 196 277 174 250 174Z"/>
+  <g fill="#fff">
+    <ellipse cx="240" cy="211" rx="9" ry="13"/>
+    <ellipse cx="260" cy="211" rx="9" ry="13"/>
+    <path d="M250 231C233 231 214 259 214 282C214 302 229 310 250 310S286 302 286 282C286 259 267 231 250 231Z"/>
+  </g>
+  <g fill="#10161b">
+    <ellipse cx="243" cy="214" rx="3.5" ry="5"/>
+    <ellipse cx="257" cy="214" rx="3.5" ry="5"/>
+  </g>
+  <g fill="#ff8000">
+    <path d="M234 223Q248 211 266 223Q262 231 250 236Q238 231 234 223Z"/>
+    <path d="M202 314Q201 304 210 301Q214 291 222 298L241 310Q248 319 235 322Q221 325 202 319Z"/>
+    <path d="M298 314Q299 304 290 301Q286 291 278 298L259 310Q252 319 265 322Q279 325 298 319Z"/>
+  </g>
+</svg>
