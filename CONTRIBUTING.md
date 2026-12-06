@@ -29,8 +29,9 @@ For bigger changes, open an issue or discussion first so we can agree on the app
      what is valid and reply to anything you disagree with. You can talk to it
      in comments with `@coderabbitai`.
    - **Labels** are added automatically from the files you changed and the PR title.
-5. A maintainer reviews and **squash-merges** the PR. All review conversations
-   must be resolved first.
+5. A maintainer (code owner) must approve the PR, and pushes after the approval
+   need a new one. All review conversations must be resolved. The maintainer then
+   **squash-merges** it.
 
 ## Pull request titles
 
@@ -68,7 +69,16 @@ Commit messages inside your branch can be anything. Only the PR title matters.
 
 ## Local setup
 
-You need Node.js 24+ and [pnpm](https://pnpm.io/) (`corepack enable` installs the right version).
+You need Node.js 24+ and [pnpm](https://pnpm.io/). The pnpm version is pinned in
+`package.json`, and [Corepack](https://github.com/nodejs/corepack) picks it up automatically:
+
+```sh
+# Node.js 24 ships Corepack. Node.js 25+ doesn't, so install it first:
+npm install -g corepack
+corepack enable
+```
+
+Or install pnpm another way (see [pnpm.io/installation](https://pnpm.io/installation)).
 
 ```sh
 pnpm install
@@ -81,11 +91,13 @@ This project uses a recent Next.js with breaking changes. Read [AGENTS.md](AGENT
 
 ## Screenshots for UI changes
 
-If your PR touches UI (`.tsx`/`.css` under `src/`, or anything in `public/`), the
-**Screenshots** section of the PR template is required:
+If your PR touches UI (`.tsx`, `.jsx` or `.css` under `src/`, or anything in `public/`),
+the **Screenshots** section of the PR template is required:
 
-- **Changed UI:** add **before and after** screenshots.
-- **New UI:** add **after** screenshots only. There's nothing to compare against.
+- **Changed UI:** add **before and after** screenshots. This includes adding new UI
+  to an existing file: the "before" shows the page without it.
+- **New UI only:** if *every* UI file in the PR is a new file, **after** screenshots
+  are enough.
 - Include a mobile-width screenshot if the layout changes.
 - Drag images into the PR description to upload them. Don't commit them.
 - If the change has no visible effect (a refactor, for example), tick

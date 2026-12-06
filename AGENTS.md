@@ -13,8 +13,10 @@ which says the same thing in more detail. **Read CONTRIBUTING.md before opening 
 3. **AI disclosure (required):** tick "This PR was created by an AI agent" and fill in
    the `Model:` line with the exact model and tool, e.g.
    `Model: Claude Opus 5.5 (claude-opus-5-5) via Claude Code`. Never tick "No AI was used".
-4. **Screenshots (required for UI changes):** if you change UI, add **before and after**
-   screenshots. If you add new UI, add **after** screenshots (no before). Take them
+4. **Screenshots (required for UI changes):** if you modify any existing UI file
+   (`src/**/*.{tsx,jsx,css}`, `public/**`), add **before and after** screenshots, even
+   when you're adding new UI to an existing file. If *every* UI file you touch is new,
+   **after** screenshots are enough. Take them
    from the running app (`pnpm dev`) at desktop and mobile width when layout is
    affected. Upload them to the PR (drag and drop, or a GitHub attachment URL).
    Don't commit them to the repo. If you can't capture screenshots, open the PR

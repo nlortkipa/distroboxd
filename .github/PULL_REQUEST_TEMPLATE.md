@@ -20,9 +20,9 @@ Closes #
 ## Screenshots
 
 <!--
-Required if this PR changes or adds UI (the check looks at .tsx, .css and public/ files).
-- Changed UI: add BEFORE and AFTER screenshots.
-- New UI: add AFTER screenshots only (leave Before empty).
+Required if this PR changes or adds UI (the check looks at src/**/*.tsx|jsx|css and public/).
+- Any existing UI file modified (including adding new UI to it): BEFORE and AFTER screenshots.
+- Only brand-new UI files: AFTER screenshots are enough (leave Before empty).
 Drag images into this box to upload them. Include a mobile width if layout changed.
 If nothing visible changes (e.g. a refactor), tick the box below instead.
 -->

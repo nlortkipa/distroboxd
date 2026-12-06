@@ -10,6 +10,11 @@ permissions:
   contents: read
   pull-requests: write
 
+# Serialize runs per PR so each run sees the labels the previous one wrote.
+concurrency:
+  group: pr-labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   label:
     name: Label PR

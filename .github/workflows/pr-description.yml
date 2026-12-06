@@ -63,8 +63,24 @@ jobs:
               const commits = await github.paginate(github.rest.pulls.listCommits, {
                 owner, repo, pull_number: pr.number, per_page: 100,
               });
-              const aiTrailer = /^co-authored-by:.*\b(claude|anthropic|copilot|codex|openai|chatgpt|gemini|cursor|devin|jules|aider|windsurf|cline)\b/im;
-              const aiCommit = commits.find((c) => aiTrailer.test(c.commit.message));
+              // Match AI tools by their identity (email), not by name, so human
+              // co-authors called e.g. "Claude" or "Jules" don't match.
+              const aiIdentity = new RegExp(
+                '<[^>]*(' +
+                  [
+                    String.raw`@(anthropic\.com|openai\.com|cursor\.com|cursor\.sh|aider\.chat|codeium\.com|windsurf\.com|cline\.bot|devin\.ai)`,
+                    String.raw`\+copilot@users\.noreply\.github\.com`,
+                    String.raw`\+(copilot-swe-agent|devin-ai-integration|google-labs-jules|claude|chatgpt-codex-connector|gemini-code-assist|cursor)\[bot\]@users\.noreply\.github\.com`,
+                  ].join('|') +
+                  ')>',
+                'i',
+              );
+              const trailers = (msg) => msg.split('\n').filter((l) => /^\s*co-authored-by:/i.test(l));
+              const aiCommit = commits.find((c) => trailers(c.commit.message).some((t) => aiIdentity.test(t)));
+              // The API returns at most 250 commits per PR; fail rather than skip the rest.
+              if (noAi && commits.length < pr.commits) {
+                problems.push(`Could only inspect ${commits.length} of ${pr.commits} commits for AI co-author trailers. Squash or split the PR.`);
+              }
               if (noAi && aiCommit) {
                 problems.push(`"No AI was used" is ticked, but commit ${aiCommit.sha.slice(0, 7)} has an AI co-author trailer.`);
               }
@@ -91,7 +107,15 @@ jobs:
               } else if (ticked(shots, 'No visible UI change')) {
                 core.notice('"No visible UI change" is ticked; reviewers should confirm.');
               } else {
+                // Reference definitions may live anywhere in the body.
+                const defs = new Set(
+                  [...body.matchAll(/^\s{0,3}\[([^\]]+)\]:\s*\S+/gm)].map((m) => m[1].trim().toLowerCase()),
+                );
+                const refImages = [...shots.matchAll(/!\[([^\]]*)\](?:\[([^\]]*)\])?(?![(\[])/g)].filter(
+                  (m) => defs.has((m[2] || m[1]).trim().toLowerCase()),
+                ).length;
                 const images =
+                  refImages +
                   (shots.match(/!\[[^\]]*\]\([^)]+\)/g) || []).length +
                   (shots.match(/<img\b[^>]*\bsrc=/gi) || []).length +
                   (shots.match(/^\s*https:\/\/github\.com\/user-attachments\/assets\/\S+\s*$/gm) || []).length;
