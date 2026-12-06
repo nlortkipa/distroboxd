@@ -69,6 +69,7 @@ jobs:
                 '<[^>]*(' +
                   [
                     String.raw`@(anthropic\.com|openai\.com|cursor\.com|cursor\.sh|aider\.chat|codeium\.com|windsurf\.com|cline\.bot|devin\.ai)`,
+                    String.raw`copilot@github\.com`,
                     String.raw`\+copilot@users\.noreply\.github\.com`,
                     String.raw`\+(copilot-swe-agent|devin-ai-integration|google-labs-jules|claude|chatgpt-codex-connector|gemini-code-assist|cursor)\[bot\]@users\.noreply\.github\.com`,
                   ].join('|') +

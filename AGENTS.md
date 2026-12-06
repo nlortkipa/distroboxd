@@ -19,8 +19,10 @@ which says the same thing in more detail. **Read CONTRIBUTING.md before opening 
    **after** screenshots are enough. Take them
    from the running app (`pnpm dev`) at desktop and mobile width when layout is
    affected. Upload them to the PR (drag and drop, or a GitHub attachment URL).
-   Don't commit them to the repo. If you can't capture screenshots, open the PR
-   as a **draft** and say so, so a human can add them.
+   Don't commit them to the repo. If the change has no visible effect (e.g. a
+   refactor), tick **No visible UI change** instead of adding screenshots. If the UI
+   does change but you can't capture screenshots, open the PR as a **draft** and say
+   so, so a human can add them.
 5. Before pushing, run `pnpm lint` and `pnpm build`. CI runs both, plus repo linting.
 6. Answer every CodeRabbit review comment: fix it, or reply explaining why not.
 
