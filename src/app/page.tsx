@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { LuArrowRight, LuArrowUpRight } from "react-icons/lu";
 import { SiGithub } from "react-icons/si";
 
-import valley from "@/assets/valley.avif";
+import valley from "@/assets/valley.avif?url";
 import { AccountNav, GuestLinks } from "@/components/account-nav";
 import { Brand } from "@/components/brand";
 import { DistroShelf } from "@/components/distro-shelf";

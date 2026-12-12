@@ -8,6 +8,13 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   turbopack: {
     rules: {
+      // `import src from "./photo.avif?url"` gives the hashed file's URL and
+      // skips Next's image import, which can't read AVIF and warns on every
+      // build. Use it for <Image fill unoptimized>, which needs no dimensions.
+      "*.avif": {
+        condition: { query: "?url" },
+        type: "asset",
+      },
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",

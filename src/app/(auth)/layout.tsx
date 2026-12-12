@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { type ReactNode } from "react";
 
-import cabin from "@/assets/cabin.avif";
+import cabin from "@/assets/cabin.avif?url";
 import { Brand } from "@/components/brand";
 import styles from "./layout.module.css";
 

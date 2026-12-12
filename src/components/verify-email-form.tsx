@@ -134,7 +134,7 @@ export function VerifyEmailForm() {
     if (result.ok) {
       setCodeError(undefined);
       setLocked(false);
-      setStatus(`We sent a new code to ${email}.`);
+      setStatus("New code sent.");
       // Usually a minute, but longer once the hourly limit is reached.
       const seconds = await fetchResendWait(email);
       if (id !== generation.current) return;
@@ -162,12 +162,6 @@ export function VerifyEmailForm() {
         </strong>
         . It expires in 10 minutes.
       </p>
-      {process.env.NODE_ENV === "development" && (
-        <p className="mt-3 text-sm text-mist">
-          Developing without <code>RESEND_API_KEY</code>? The code is printed in
-          the terminal running <code>pnpm dev</code>.
-        </p>
-      )}
       <form
         onSubmit={handleSubmit}
         method="post"
@@ -237,11 +231,10 @@ export function VerifyEmailForm() {
             <LuArrowRight aria-hidden="true" size={19} />
           </button>
         </fieldset>
-        {status && (
-          <p role="status" className="mt-4 text-center text-sm text-mist">
-            {status}
-          </p>
-        )}
+        {/* The countdown shows a code went out; screen readers hear it here. */}
+        <p role="status" className="sr-only">
+          {status}
+        </p>
       </form>
       <p className="text-center text-mist">
         Didn’t get it?{" "}

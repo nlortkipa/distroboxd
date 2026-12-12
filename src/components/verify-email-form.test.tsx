@@ -97,6 +97,11 @@ it.each([
   expect(router.push).not.toHaveBeenCalled();
 });
 
+it("doesn't show developer notes", () => {
+  render(<VerifyEmailForm />);
+  expect(screen.queryByText(/RESEND_API_KEY/)).toBeNull();
+});
+
 it("asks the server how long until a resend when it loads", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   setSearchParams({ email: "tux+a@example.org" });
@@ -141,9 +146,11 @@ it("resends the code, then counts down from the server's new wait", async () => 
     ],
   ]);
   expect(await screen.findByText("Resend code in 1:00")).toBeDefined();
-  expect(screen.getByRole("status").textContent).toBe(
-    "We sent a new code to tux@example.org.",
-  );
+  // Only announced to screen readers; the email is already on the page.
+  const status = screen.getByRole("status");
+  expect(status.textContent).toBe("New code sent.");
+  expect(status.className).toBe("sr-only");
+  expect(screen.queryByText(/We sent a new code/)).toBeNull();
   await act(async () => {});
   tick(18);
   expect(screen.getByText("Resend code in 42s")).toBeDefined();
