@@ -8,6 +8,7 @@ import valley from "@/assets/valley.avif?url";
 import { AccountNav, GuestLinks } from "@/components/account-nav";
 import { Brand } from "@/components/brand";
 import { DistroShelf } from "@/components/distro-shelf";
+import { SiteHeader } from "@/components/site-header";
 import styles from "./page.module.css";
 
 const repository = "https://github.com/nlortkipa/distroboxd";
@@ -15,21 +16,23 @@ const repository = "https://github.com/nlortkipa/distroboxd";
 export default function Home() {
   return (
     <>
-      <header className={`${styles.wrap} ${styles.header}`}>
-        <Brand compact />
-        <nav aria-label="Main" className={styles.nav}>
-          <a
-            className={styles.source}
-            href={repository}
-            aria-label="distroboxd on GitHub"
-          >
-            <SiGithub size={21} aria-hidden="true" />
-          </a>
-          <Suspense fallback={<GuestLinks />}>
-            <AccountNav />
-          </Suspense>
-        </nav>
-      </header>
+      <SiteHeader className={styles.header}>
+        <div className={`${styles.wrap} ${styles.headerInner}`}>
+          <Brand compact />
+          <nav aria-label="Main" className={styles.nav}>
+            <a
+              className={styles.source}
+              href={repository}
+              aria-label="distroboxd on GitHub"
+            >
+              <SiGithub size={21} aria-hidden="true" />
+            </a>
+            <Suspense fallback={<GuestLinks />}>
+              <AccountNav />
+            </Suspense>
+          </nav>
+        </div>
+      </SiteHeader>
       <main>
         <section aria-labelledby="headline" className={styles.hero}>
           <div className={styles.landscape}>
