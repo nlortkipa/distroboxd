@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" role="img" aria-labelledby="db10-title db10-desc">
+  <title id="db10-title">Distroboxd — Alpine Shell</title>
+  <desc id="db10-desc">An angular mountain doubles as a terminal chevron against three glacial discs, a nod to Alpine Linux.</desc>
+  <rect x="3" y="3" width="122" height="122" rx="34" fill="#111c38"/>
+  <circle cx="39" cy="69" r="26" fill="#1961e8"/>
+  <circle cx="89" cy="69" r="26" fill="#0dd5dd"/>
+  <circle cx="64" cy="56" r="35" fill="#239dff"/>
+  <path fill="#267efa" d="M31.031 44.251A35 35 0 0 0 54.683 89.737 26 26 0 0 0 31.031 44.251Z"/>
+  <path fill="#47eff6" d="M96.969 44.251A35 35 0 0 1 73.317 89.737 26 26 0 0 1 96.969 44.251Z"/>
+  <path fill="#111c38" d="M16 101 62 46l26 29h29v26Z"/>
+  <path fill="#fff" d="m18 95 41-53q3-4 6 0l26 33H73L62 61 36 95Zm47 0V83h36v12Z"/>
+</svg>

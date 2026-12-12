@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" role="img" aria-labelledby="db01-title db01-desc">
+  <title id="db01-title">Distroboxd — Kernel Pop</title>
+  <desc id="db01-desc">A penguin peers out from the center of three overlapping discs, flanked by tangerine and turquoise wings.</desc>
+  <circle cx="31" cy="65" r="29" fill="#ff7135"/>
+  <circle cx="97" cy="65" r="29" fill="#10d5b2"/>
+  <circle cx="64" cy="65" r="39" fill="#131a2c"/>
+  <path fill="#a83b36" d="M37.197 36.67a29 29 0 0 1 0 56.66A39 39 0 0 1 37.197 36.67Z"/>
+  <path fill="#006973" d="M90.803 36.67a29 29 0 0 0 0 56.66A39 39 0 0 0 90.803 36.67Z"/>
+  <path fill="#fffaf0" d="M64 55C56 38 40 44 40 60c0 5-4 10-4 16 0 12 14 21 28 21s28-9 28-21c0-6-4-11-4-16 0-16-16-22-24-5Z"/>
+  <g fill="#131a2c">
+    <ellipse cx="54" cy="62" rx="4.4" ry="5.8"/>
+    <ellipse cx="74" cy="62" rx="4.4" ry="5.8"/>
+  </g>
+  <path fill="#ff9e18" d="M51 74q13-13 26 0l-10 10q-3 3-6 0Z"/>
+</svg>

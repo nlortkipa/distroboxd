@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" role="img" aria-labelledby="db09-title db09-desc">
+  <title id="db09-title">Distroboxd — Happy Feet</title>
+  <desc id="db09-desc">A seated penguin uses two golden foot discs and a round white belly to echo the three-circle motif.</desc>
+  <path fill="#15243b" d="M64 5c23 0 34 18 36 40 1 15 22 36 23 49q1 10-8 7l-16-6c-9 14-21 20-35 20S38 109 29 95l-16 6q-9 3-8-7c1-13 22-34 23-49C30 23 41 5 64 5Z"/>
+  <circle cx="64" cy="75" r="37" fill="#fff9ea"/>
+  <path fill="#fff9ea" d="M43 54c-5-16 0-32 9-32 6 0 10 5 12 12 2-7 6-12 12-12 9 0 14 16 9 32Z"/>
+  <g fill="#15243b">
+    <ellipse cx="53" cy="38" rx="4.7" ry="6.5"/>
+    <ellipse cx="75" cy="38" rx="4.7" ry="6.5"/>
+  </g>
+  <path fill="#ff8a20" d="M48 50q16-14 32 0l-12 10q-4 3-8 0Z"/>
+  <g fill="#ffad1f">
+    <circle cx="31" cy="102" r="20"/>
+    <circle cx="97" cy="102" r="20"/>
+  </g>
+  <path fill="#ffd854" d="M27.721 82.271A20 20 0 0 1 49.69 109.121 37 37 0 0 1 27.721 82.271ZM100.279 82.271A20 20 0 0 0 78.31 109.121 37 37 0 0 0 100.279 82.271Z"/>
+</svg>

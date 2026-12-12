@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Distroboxd logo – Blinking Cursor">
+<title>Distroboxd logo – Blinking Cursor</title>
+<defs><clipPath id="c9"><circle cx="246" cy="256" r="72"/></clipPath></defs>
+<rect width="512" height="512" rx="112" fill="#101418"/><circle cx="128" cy="256" r="72" fill="#FF9E44" /><circle cx="246" cy="256" r="72" fill="#43D9A3" /><path d="M187.00 297.27A72 72 0 0 1 187.00 214.73A72 72 0 0 1 187.00 297.27Z" fill="#101418"/><rect x="306" y="184" width="96" height="144" rx="18" fill="#F2F4F7"/><g clip-path="url(#c9)"><rect x="306" y="184" width="96" height="144" rx="18" fill="#101418"/></g>
+</svg>

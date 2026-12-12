@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" role="img" aria-labelledby="db08-title db08-desc">
+  <title id="db08-title">Distroboxd — Root Access</title>
+  <desc id="db08-desc">A bold root prompt sits at the intersection of three discs arranged like a Linux user group.</desc>
+  <circle cx="64" cy="43" r="40" fill="#ffb438"/>
+  <circle cx="43" cy="79" r="40" fill="#fa567f"/>
+  <circle cx="85" cy="79" r="40" fill="#52dad8"/>
+  <path fill="#ff835b" d="M24.008 43.796A40 40 0 0 1 82.992 78.204 40 40 0 0 1 24.008 43.796Z"/>
+  <path fill="#a3e985" d="M45.008 78.204A40 40 0 0 1 103.992 43.796 40 40 0 0 1 45.008 78.204Z"/>
+  <path fill="#b29cf4" d="M64 44.96a40 40 0 0 1 0 68.08 40 40 0 0 1 0-68.08Z"/>
+  <path fill="#fff2c9" d="M64 44.96A40 40 0 0 1 82.992 78.204 40 40 0 0 1 45.008 78.204 40 40 0 0 1 64 44.96Z"/>
+  <path fill="none" stroke="#151736" stroke-width="11" stroke-linecap="round" d="M57 40 46 94m36-54L71 94M39 55h54M35 79h54"/>
+</svg>

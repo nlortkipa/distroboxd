@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" role="img" aria-labelledby="db06-title db06-desc">
+  <title id="db06-title">Distroboxd — Sunset Boot</title>
+  <desc id="db06-desc">A penguin in profile rises through three overlapping sunset discs, with its beak breaking the circular outline.</desc>
+  <circle cx="47" cy="70" r="42" fill="#e14161"/>
+  <circle cx="63" cy="50" r="44" fill="#ff7a3d"/>
+  <circle cx="82" cy="66" r="38" fill="#ffbf33"/>
+  <path fill="#ff9c37" d="M55.652 93.382A38 38 0 0 1 104.499 35.376 44 44 0 0 1 55.652 93.382Z"/>
+  <path fill="#161a33" d="M11 92c14-5 19-16 23-34 4-19 17-30 34-30 19 0 29 13 32 30L88 89 54 120.78C36 119.3 20 107 11 92Z"/>
+  <path fill="#fff5d6" d="M59 121Q56 121 54 120.78C53 103 63 91 73 83c-6-6-10-13-10-21 0-12 8-21 20-21 9 0 15 8 17 17l1 18c1 12 0 20-6 28-9 12-22 17-36 17Z"/>
+  <circle cx="83" cy="60" r="6" fill="#161a33"/>
+  <path fill="#ff801d" d="M95 61c15 0 26 6 31 13q1 2-1 3L99 84l-10-7Z"/>
+  <path fill="#e8492f" d="m89 77 37-1q-.25.75-1 1L99 84Z"/>
+</svg>
