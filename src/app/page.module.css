@@ -19,7 +19,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 6rem;
+  height: 4.25rem;
 }
 
 .nav {
@@ -63,7 +63,7 @@
   display: flex;
   align-items: center;
   min-height: clamp(34rem, 42vw, 43rem);
-  padding-block: 8.5rem 5rem;
+  padding-block: 7.25rem 5rem;
 }
 
 .landscape {
@@ -164,7 +164,7 @@
   }
 
   .headerInner {
-    height: 4.5rem;
+    height: 3.75rem;
   }
 
   .nav {
@@ -184,7 +184,7 @@
     --scene-height: clamp(17rem, 72vw, 25rem);
     min-height: 0;
     margin: 0;
-    padding-block: 6.5rem calc(var(--scene-height) - 1.5rem);
+    padding-block: 5.5rem calc(var(--scene-height) - 1.5rem);
     text-align: center;
   }
 
