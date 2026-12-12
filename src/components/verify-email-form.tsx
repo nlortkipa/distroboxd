@@ -5,14 +5,19 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useSyncExternalStore, type FormEvent } from "react";
 import { LuArrowRight, LuCircleAlert, LuKeyRound } from "react-icons/lu";
 
+import { codeCooldownMs } from "@/lib/auth/limits";
 import { postJson } from "@/lib/post-json";
 import styles from "./auth-form.module.css";
+import { formatCountdown, useCountdown } from "./use-countdown";
+
+const cooldownSeconds = codeCooldownMs / 1000;
 
 const subscribe = () => () => {};
 
 /** Asks for the 6-digit code emailed to `?email=` and can resend it. */
 export function VerifyEmailForm() {
-  const email = useSearchParams().get("email") ?? "";
+  const params = useSearchParams();
+  const email = params.get("email") ?? "";
   const router = useRouter();
   const id = useId();
   const [codeError, setCodeError] = useState<string>();
@@ -20,6 +25,12 @@ export function VerifyEmailForm() {
   const [status, setStatus] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
+  // Too many wrong guesses: this code is dead until a new one is sent.
+  const [locked, setLocked] = useState(false);
+  // Right after sign-up a code was just sent, so a resend has to wait.
+  const [resendIn, setResendIn] = useCountdown(
+    params.get("sent") ? cooldownSeconds : 0,
+  );
   const interactive = useSyncExternalStore(
     subscribe,
     () => true,
@@ -65,11 +76,12 @@ export function VerifyEmailForm() {
       return;
     }
     setSubmitting(false);
+    if (result.reason === "code-locked") setLocked(true);
     showError(result.error, result.field);
   }
 
   async function resend() {
-    if (resending) return;
+    if (resending || resendIn > 0) return;
     setResending(true);
     setStatus(undefined);
     setFormError(undefined);
@@ -77,7 +89,14 @@ export function VerifyEmailForm() {
     setResending(false);
     if (result.ok) {
       setCodeError(undefined);
+      setLocked(false);
       setStatus(`We sent a new code to ${email}.`);
+      setResendIn(cooldownSeconds);
+    } else if (result.retryAfter) {
+      // Count down until the server allows another. The one-a-minute
+      // cooldown needs no message; the hourly limit explains itself.
+      setResendIn(result.retryAfter);
+      if (result.reason !== "cooldown") showError(result.error);
     } else {
       showError(result.error);
     }
@@ -159,6 +178,7 @@ export function VerifyEmailForm() {
           )}
           <button
             type="submit"
+            disabled={locked}
             aria-disabled={submitting}
             className="primary-action mt-2 text-base"
           >
@@ -174,14 +194,20 @@ export function VerifyEmailForm() {
       </form>
       <p className="text-center text-mist">
         Didn’t get it?{" "}
-        <button
-          type="button"
-          onClick={resend}
-          aria-disabled={resending || !interactive}
-          className="font-semibold text-lavender hover:underline hover:underline-offset-[0.2em]"
-        >
-          {resending ? "Sending…" : "Resend code"}
-        </button>
+        {resendIn > 0 ? (
+          <span className="font-semibold tabular-nums">
+            Resend code in {formatCountdown(resendIn)}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={resend}
+            aria-disabled={resending || !interactive}
+            className="font-semibold text-lavender hover:underline hover:underline-offset-[0.2em]"
+          >
+            {resending ? "Sending…" : "Resend code"}
+          </button>
+        )}
       </p>
     </>
   );

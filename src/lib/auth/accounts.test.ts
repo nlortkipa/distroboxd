@@ -168,13 +168,16 @@ describe("verifyEmail", () => {
         { email: tux.email, code: wrong(code) },
         start,
       );
-      expect(result).toMatchObject({ status: 400, reason: "wrong-code" });
+      expect(result).toMatchObject({
+        status: 400,
+        reason: left > 0 ? "wrong-code" : "code-locked",
+      });
       if (!result.ok && left > 0) expect(result.error).toContain(`${left}`);
     }
     // Even the right code no longer works.
     expect(
       await verifyEmail(db, { email: tux.email, code }, start),
-    ).toMatchObject({ status: 429, field: "code" });
+    ).toMatchObject({ status: 429, field: "code", reason: "code-locked" });
   });
 
   it("can't be raced past the attempt limit", async () => {

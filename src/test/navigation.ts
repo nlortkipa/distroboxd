@@ -24,12 +24,21 @@ export const useRouter = () => router;
 export const useSearchParams = () => params;
 export const usePathname = () => "/";
 
-/** Replaces `fetch` with one that answers every call with `body`. */
+/**
+ * Replaces `fetch` with one that answers every call with `body`. The answer is
+ * a minimal stand-in for `Response`, so it works under fake timers too.
+ */
 export function mockFetch(status: number, body: unknown = {}) {
-  const fetch = vi.fn<typeof globalThis.fetch>(async () =>
-    status === 204
-      ? new Response(null, { status })
-      : Response.json(body, { status }),
+  const fetch = vi.fn<typeof globalThis.fetch>(
+    async () =>
+      ({
+        ok: status >= 200 && status < 300,
+        status,
+        json: async () => {
+          if (status === 204) throw new SyntaxError("No content");
+          return body;
+        },
+      }) as Response,
   );
   vi.stubGlobal("fetch", fetch);
   return fetch;

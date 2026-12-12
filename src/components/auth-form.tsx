@@ -28,6 +28,7 @@ import {
 } from "@/lib/auth-validation";
 import { postJson } from "@/lib/post-json";
 import styles from "./auth-form.module.css";
+import { formatCountdown, useCountdown } from "./use-countdown";
 
 const forms = {
   signup: {
@@ -193,6 +194,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
+  // After too many attempts, the server says how long to wait.
+  const [retryIn, setRetryIn] = useCountdown();
   const [showNotice, setShowNotice] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const interactive = useSyncExternalStore(
@@ -225,7 +228,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || retryIn > 0) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const values: Partial<Record<AuthField, string>> = {};
@@ -246,7 +249,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if (result.ok) {
       // Keep the button disabled while the next page loads.
       if (mode === "signup") {
-        router.push(verifyEmailPath(String(result.data.email)));
+        // `sent` starts the resend countdown, since a code just went out.
+        router.push(`${verifyEmailPath(String(result.data.email))}&sent=1`);
       } else {
         router.push("/");
         router.refresh();
@@ -254,6 +258,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       return;
     }
     setSubmitting(false);
+    if (result.retryAfter) setRetryIn(result.retryAfter);
     if (result.reason === "unverified" && result.email) {
       return router.push(verifyEmailPath(result.email));
     }
@@ -310,11 +315,18 @@ export function AuthForm({ mode }: { mode: Mode }) {
         )}
         <button
           type="submit"
+          disabled={retryIn > 0}
           aria-disabled={submitting}
-          className="primary-action mt-2 text-base"
+          className="primary-action mt-2 text-base tabular-nums"
         >
-          {submitting ? pending : submit}{" "}
-          <LuArrowRight aria-hidden="true" size={19} />
+          {retryIn > 0 ? (
+            `Try again in ${formatCountdown(retryIn)}`
+          ) : (
+            <>
+              {submitting ? pending : submit}{" "}
+              <LuArrowRight aria-hidden="true" size={19} />
+            </>
+          )}
         </button>
       </fieldset>
       {showNotice && (

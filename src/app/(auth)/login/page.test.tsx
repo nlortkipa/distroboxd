@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -136,4 +136,27 @@ it("explains when the server can't be reached", async () => {
   expect(screen.getByRole("alert").textContent).toContain(
     "Couldn’t reach distroboxd",
   );
+});
+
+it("disables Log in with a countdown after too many attempts", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ delay: null });
+  mockFetch(429, {
+    error: "Too many login attempts. Wait a few minutes and try again.",
+    reason: "rate-limited",
+    retryAfter: 90,
+  });
+  render(<LoginPage />);
+  await user.type(screen.getByLabelText("Username or email"), "tux");
+  await user.type(screen.getByLabelText("Password"), "penguins!{Enter}");
+  const button = await screen.findByRole<HTMLButtonElement>("button", {
+    name: "Try again in 1:30",
+  });
+  await act(async () => {}); // let the countdown effect schedule its timer
+  expect(button.disabled).toBe(true);
+  expect(screen.getByRole("alert").textContent).toContain("Too many login");
+  for (let i = 0; i < 90; i++) act(() => vi.advanceTimersByTime(1000));
+  expect(button.disabled).toBe(false);
+  expect(button.textContent).toContain("Log in");
+  vi.useRealTimers();
 });

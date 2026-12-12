@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -17,7 +17,13 @@ beforeEach(() => setSearchParams({ email: "tux@example.org" }));
 afterEach(() => {
   cleanup();
   resetNavigation();
+  vi.useRealTimers();
 });
+
+// One act per second, so each tick re-renders and schedules the next.
+function tick(seconds: number) {
+  for (let i = 0; i < seconds; i++) act(() => vi.advanceTimersByTime(1000));
+}
 
 it("names the address, and asks for a one-time code", () => {
   render(<VerifyEmailForm />);
@@ -66,8 +72,9 @@ it.each([
   expect(router.push).not.toHaveBeenCalled();
 });
 
-it("resends the code and reports the cooldown", async () => {
-  const user = userEvent.setup();
+it("resends the code, then counts down before allowing another", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ delay: null });
   const fetch = mockFetch(200);
   render(<VerifyEmailForm />);
   await user.click(screen.getByRole("button", { name: "Resend code" }));
@@ -80,15 +87,59 @@ it("resends the code and reports the cooldown", async () => {
   expect(screen.getByRole("status").textContent).toBe(
     "We sent a new code to tux@example.org.",
   );
+  expect(screen.queryByRole("button", { name: "Resend code" })).toBeNull();
+  expect(await screen.findByText("Resend code in 1:00")).toBeDefined();
+  await act(async () => {}); // let the countdown effect schedule its timer
+  tick(18);
+  expect(screen.getByText("Resend code in 42s")).toBeDefined();
+  tick(42);
+  expect(screen.getByRole("button", { name: "Resend code" })).toBeDefined();
+});
 
+it("starts counting down right after sign-up", () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  setSearchParams({ email: "tux@example.org", sent: "1" });
+  render(<VerifyEmailForm />);
+  expect(screen.getByText("Resend code in 1:00")).toBeDefined();
+  tick(60);
+  expect(screen.getByRole("button", { name: "Resend code" })).toBeDefined();
+});
+
+it("turns the server's cooldown into a countdown instead of an error", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ delay: null });
   mockFetch(429, {
-    error: "Wait 42 seconds before requesting another code.",
+    error: "Wait 39 seconds before requesting another code.",
+    reason: "cooldown",
+    retryAfter: 39,
   });
+  render(<VerifyEmailForm />);
   await user.click(screen.getByRole("button", { name: "Resend code" }));
+  expect(await screen.findByText("Resend code in 39s")).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("disables Verify after too many wrong codes, until a new one is sent", async () => {
+  const user = userEvent.setup();
+  mockFetch(429, {
+    error: "Too many wrong attempts. Request a new code.",
+    field: "code",
+    reason: "code-locked",
+  });
+  render(<VerifyEmailForm />);
+  await user.type(screen.getByLabelText("Verification code"), "123456{Enter}");
+  const verify = screen.getByRole<HTMLButtonElement>("button", {
+    name: /Verify/,
+  });
+  expect(verify.disabled).toBe(true);
   expect(screen.getByRole("alert").textContent).toBe(
-    "Wait 42 seconds before requesting another code.",
+    "Too many wrong attempts. Request a new code.",
   );
-  expect(screen.queryByRole("status")).toBeNull();
+
+  mockFetch(200);
+  await user.click(screen.getByRole("button", { name: "Resend code" }));
+  expect(verify.disabled).toBe(false);
+  expect(screen.queryByRole("alert")).toBeNull();
 });
 
 it("explains a link without an email", () => {

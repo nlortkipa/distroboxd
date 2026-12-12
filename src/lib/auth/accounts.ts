@@ -36,6 +36,7 @@ export type Failure = {
     | "unverified"
     | "verified"
     | "wrong-code"
+    | "code-locked"
     | "expired"
     | "no-account"
     | "email-failed";
@@ -258,7 +259,7 @@ export async function verifyEmail(
   });
   const tooMany = fail(429, "Too many wrong attempts. Request a new code.", {
     field: "code",
-    reason: "rate-limited",
+    reason: "code-locked",
   });
 
   const [latest] = await db
@@ -296,11 +297,15 @@ export async function verifyEmail(
   );
   if (!matches) {
     const left = maxCodeAttempts - claimed.attempts;
+    if (left === 0) {
+      return fail(400, "That code is incorrect. Request a new code.", {
+        field: "code",
+        reason: "code-locked",
+      });
+    }
     return fail(
       400,
-      left > 0
-        ? `That code is incorrect. ${left} attempt${left === 1 ? "" : "s"} left.`
-        : "That code is incorrect. Request a new code.",
+      `That code is incorrect. ${left} attempt${left === 1 ? "" : "s"} left.`,
       { field: "code", reason: "wrong-code" },
     );
   }
@@ -370,7 +375,7 @@ export async function logIn(
   if (!limit.allowed) {
     return fail(
       429,
-      `Too many login attempts. Try again in ${minutes(limit.retryAfter)}.`,
+      "Too many login attempts. Wait a few minutes and try again.",
       { reason: "rate-limited", retryAfter: limit.retryAfter },
     );
   }
