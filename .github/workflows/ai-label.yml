@@ -1,0 +1,43 @@
+name: AI labels
+
+# Picks labels for new issues and PRs with an AI model. See CONTRIBUTING.md
+# ("Automation") for setting the free AI_API_KEY secret.
+#
+# pull_request_target runs this workflow as defined on main, so fork PRs can be
+# labeled. It must never check out or run the PR's code: the script only reads
+# the title, body and changed file names from the GitHub API.
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Issue or PR number to label
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  label:
+    name: AI label
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node .github/scripts/ai-label.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_NUMBER: ${{ inputs.number }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_MODEL: ${{ vars.AI_MODEL }}

@@ -1,0 +1,124 @@
+[
+  {
+    "name": "bug",
+    "color": "d73a4a",
+    "description": "Something isn't working"
+  },
+  {
+    "name": "enhancement",
+    "color": "a2eeef",
+    "description": "New feature or request"
+  },
+  {
+    "name": "documentation",
+    "color": "0075ca",
+    "description": "Improvements or additions to documentation"
+  },
+  {
+    "name": "question",
+    "color": "d876e3",
+    "description": "Further information is requested"
+  },
+  {
+    "name": "accessibility",
+    "color": "f143ab",
+    "description": "Barrier affecting people with disabilities"
+  },
+  {
+    "name": "area: frontend",
+    "color": "1d76db",
+    "description": "Pages, components and styling (src/app pages, src/components)"
+  },
+  {
+    "name": "area: api",
+    "color": "5319e7",
+    "description": "API routes and server logic (src/app/api, src/lib)"
+  },
+  {
+    "name": "area: ci",
+    "color": "0e8a16",
+    "description": "GitHub Actions, scripts, repo tooling and config"
+  },
+  {
+    "name": "tests",
+    "color": "bfd4f2",
+    "description": "Adds or changes tests"
+  },
+  {
+    "name": "dependencies",
+    "color": "0366d6",
+    "description": "Adds, removes or upgrades dependencies"
+  },
+  {
+    "name": "security",
+    "color": "b60205",
+    "description": "Security fix or hardening"
+  },
+  {
+    "name": "refactor",
+    "color": "fbca04",
+    "description": "Code change that neither fixes a bug nor adds a feature"
+  },
+
+  {
+    "name": "good first issue",
+    "color": "7057ff",
+    "description": "Good for newcomers",
+    "ai": false
+  },
+  {
+    "name": "help wanted",
+    "color": "008672",
+    "description": "Extra attention is needed",
+    "ai": false
+  },
+  {
+    "name": "duplicate",
+    "color": "cfd3d7",
+    "description": "This issue or pull request already exists",
+    "ai": false
+  },
+  {
+    "name": "invalid",
+    "color": "e4e669",
+    "description": "This doesn't seem right",
+    "ai": false
+  },
+  {
+    "name": "wontfix",
+    "color": "ffffff",
+    "description": "This will not be worked on",
+    "ai": false
+  },
+
+  {
+    "name": "size/XS",
+    "color": "3cbf00",
+    "description": "PR changes fewer than 10 lines",
+    "ai": false
+  },
+  {
+    "name": "size/S",
+    "color": "5d9801",
+    "description": "PR changes 10-99 lines",
+    "ai": false
+  },
+  {
+    "name": "size/M",
+    "color": "7f7203",
+    "description": "PR changes 100-499 lines",
+    "ai": false
+  },
+  {
+    "name": "size/L",
+    "color": "a14c05",
+    "description": "PR changes 500-999 lines",
+    "ai": false
+  },
+  {
+    "name": "size/XL",
+    "color": "c32607",
+    "description": "PR changes 1000 or more lines",
+    "ai": false
+  }
+]
