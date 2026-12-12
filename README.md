@@ -66,7 +66,14 @@ curl -X POST http://localhost:3000/api/greet \
 
 ## Deploying
 
-The app needs no Vercel-specific config: import the repository in Vercel and it detects Next.js. Every PR then gets a preview deployment.
+Production: **<https://distroboxd.vercel.app>**, from the `distroboxd` project in the HC team on Vercel.
+
+Vercel is connected to this GitHub repository:
+
+- Every push to `main` deploys to production.
+- Every pull request gets its own preview deployment, linked from the PR.
+
+The repository needs no Vercel config file. In the project settings, the framework preset is Next.js and the Node.js version is 24.x.
 
 ## Contributing
 
