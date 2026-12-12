@@ -16,15 +16,26 @@ function stripHtmlComments(text) {
   return text.replace(/<!--[\s\S]*?-->/g, "");
 }
 
-/** `![alt][ref]` or `![ref]` with a matching `[ref]: url` definition. */
+// A whole-line link reference definition: `[ref]: url` with an optional title.
+const DEFINITION =
+  /^ {0,3}\[([^\]]+)\]:[ \t]*(?:<[^>\s]+>|[^\s<]+)(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$/gm;
+// `![alt][ref]`, or `![alt][]` which uses the alt text as the reference.
+const FULL_REFERENCE_IMAGE = /!\[([^\]]*)\]\[([^\]]*)\]/g;
+// `![ref]` not followed by `[` or `(`, so it can't be part of another form.
+const SHORTCUT_IMAGE = /!\[([^\]]*)\](?![[(])/g;
+
+/** Reference-style images that have a matching definition. */
 function hasReferenceImage(text) {
+  const normalize = (label) => label.trim().toLowerCase();
   const definitions = new Set(
-    [...text.matchAll(/^ {0,3}\[([^\]]+)\]:\s*\S+/gm)].map((match) =>
-      match[1].trim().toLowerCase(),
-    ),
+    [...text.matchAll(DEFINITION)].map((match) => normalize(match[1])),
   );
-  return [...text.matchAll(/!\[([^\]]*)\](?:\[([^\]]*)\])?(?!\()/g)].some(
-    (match) => definitions.has((match[2] || match[1]).trim().toLowerCase()),
+  const full = [...text.matchAll(FULL_REFERENCE_IMAGE)].map(
+    (match) => match[2] || match[1],
+  );
+  const shortcut = [...text.matchAll(SHORTCUT_IMAGE)].map((match) => match[1]);
+  return [...full, ...shortcut].some((label) =>
+    definitions.has(normalize(label)),
   );
 }
 

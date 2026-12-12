@@ -38,8 +38,24 @@ describe("checkPrBody", () => {
     expect(checkPrBody(body, uiChange)).toEqual([]);
   });
 
-  it("rejects a reference-style image without a definition", () => {
-    expect(checkPrBody("![after][missing]", uiChange)).toHaveLength(1);
+  it.each([
+    ["no definition", "![after][missing]"],
+    ["a malformed definition", "![shot]\n\n[shot]: not a URL"],
+    [
+      "an explicit reference that doesn't resolve",
+      "![after][missing](x)\n\n[after]: https://example.com/after.png",
+    ],
+  ])("rejects a reference-style image with %s", (_case, body) => {
+    expect(checkPrBody(body, uiChange)).toHaveLength(1);
+  });
+
+  it("accepts a definition with a title", () => {
+    expect(
+      checkPrBody(
+        '![shot]\n\n[shot]: https://example.com/a.png "After"',
+        uiChange,
+      ),
+    ).toEqual([]);
   });
 
   it("ignores screenshots that only appear inside template comments", () => {
