@@ -52,7 +52,8 @@ reviews:
     - path: ".github/scripts/**"
       instructions: >-
         Workflows run these scripts without `pnpm install`, so they may import
-        only Node.js built-in modules, never npm packages.
+        only Node.js built-in modules, never npm packages. Exception: the
+        `*.test.mjs` files run under Vitest in CI and may import `vitest`.
 
   pre_merge_checks:
     title:

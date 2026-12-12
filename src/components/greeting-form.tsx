@@ -48,7 +48,11 @@ export function GreetingForm() {
           id="name"
           name="name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            // An error is about the old input; editing makes it stale.
+            if (status.kind === "error") setStatus({ kind: "idle" });
+          }}
           placeholder="Ada"
           autoComplete="given-name"
           className="h-11 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-base outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100"

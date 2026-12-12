@@ -16,10 +16,23 @@ function stripHtmlComments(text) {
   return text.replace(/<!--[\s\S]*?-->/g, "");
 }
 
+/** `![alt][ref]` or `![ref]` with a matching `[ref]: url` definition. */
+function hasReferenceImage(text) {
+  const definitions = new Set(
+    [...text.matchAll(/^ {0,3}\[([^\]]+)\]:\s*\S+/gm)].map((match) =>
+      match[1].trim().toLowerCase(),
+    ),
+  );
+  return [...text.matchAll(/!\[([^\]]*)\](?:\[([^\]]*)\])?(?!\()/g)].some(
+    (match) => definitions.has((match[2] || match[1]).trim().toLowerCase()),
+  );
+}
+
 export function hasScreenshot(body) {
   const text = stripHtmlComments(body ?? "");
   return (
     /!\[[^\]]*\]\([^)\s]+[^)]*\)/.test(text) ||
+    hasReferenceImage(text) ||
     /<(img|video)\s[^>]*src=/i.test(text) ||
     /https:\/\/github\.com\/user-attachments\/assets\/\S+/.test(text)
   );

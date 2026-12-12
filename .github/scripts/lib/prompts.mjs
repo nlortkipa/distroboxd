@@ -121,6 +121,6 @@ export function formatReviewComment(review, { model, sha }) {
     "---",
     `<sub>Automated review by \`${model}\` of ${sha.slice(0, 7)}. ` +
       "It can be wrong; a maintainer still reviews every PR. " +
-      "Updates on each push.</sub>",
+      "Run the workflow again to update it.</sub>",
   ].join("\n");
 }

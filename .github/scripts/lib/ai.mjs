@@ -6,12 +6,24 @@ export const DEFAULT_AI_BASE_URL =
   "https://generativelanguage.googleapis.com/v1beta/openai";
 export const DEFAULT_AI_MODEL = "gemini-flash-latest";
 
-/** Returns undefined when no API key is configured, so callers can skip. */
+/**
+ * Returns undefined when no API key is configured, so callers can skip.
+ * Throws for a base URL that would send the key in cleartext: only HTTPS is
+ * allowed, plus plain HTTP to localhost for testing against a local mock.
+ */
 export function aiConfigFromEnv(env = process.env) {
   if (!env.AI_API_KEY) return undefined;
+  const baseUrl = (env.AI_BASE_URL || DEFAULT_AI_BASE_URL).replace(/\/+$/, "");
+  const url = new URL(baseUrl);
+  const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopback)) {
+    throw new Error(
+      "AI_BASE_URL must use https:// (http:// is allowed only for localhost).",
+    );
+  }
   return {
     apiKey: env.AI_API_KEY,
-    baseUrl: (env.AI_BASE_URL || DEFAULT_AI_BASE_URL).replace(/\/+$/, ""),
+    baseUrl,
     model: env.AI_MODEL || DEFAULT_AI_MODEL,
   };
 }

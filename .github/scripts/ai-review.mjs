@@ -40,6 +40,19 @@ if (pr.state !== "open") {
 }
 
 const files = await gh.paginate(`${gh.repoPath}/pulls/${number}/files`);
+// The files endpoint always serves the PR's latest revision. If a push landed
+// while we read it, the files may not match pr.head.sha, so stop rather than
+// label the review with the wrong commit.
+const { data: latest } = await gh.request(
+  "GET",
+  `${gh.repoPath}/pulls/${number}`,
+);
+if (latest.head.sha !== pr.head.sha) {
+  console.log(
+    `::warning::PR #${number} changed during the run (${pr.head.sha.slice(0, 7)} -> ${latest.head.sha.slice(0, 7)}). Run the workflow again.`,
+  );
+  process.exit(0);
+}
 const { diff, omitted } = buildReviewDiff(files, MAX_DIFF_CHARS);
 
 let review;

@@ -23,6 +23,16 @@ describe("aiConfigFromEnv", () => {
     });
   });
 
+  it("refuses to send the key over plain HTTP, except to localhost", () => {
+    expect(() =>
+      aiConfigFromEnv({ AI_API_KEY: "k", AI_BASE_URL: "http://x.test/v1" }),
+    ).toThrow(/https/);
+    expect(
+      aiConfigFromEnv({ AI_API_KEY: "k", AI_BASE_URL: "http://127.0.0.1:8787" })
+        .baseUrl,
+    ).toBe("http://127.0.0.1:8787");
+  });
+
   it("strips trailing slashes from a custom base URL", () => {
     expect(
       aiConfigFromEnv({ AI_API_KEY: "k", AI_BASE_URL: "https://x.test/v1/" })

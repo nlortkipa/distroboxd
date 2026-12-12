@@ -32,8 +32,14 @@ describe("checkPrBody", () => {
     "![after](https://example.com/after.png)",
     '<img width="600" alt="after" src="https://example.com/a.png">',
     "https://github.com/user-attachments/assets/0b1c2d3e-aaaa-bbbb-cccc-1234567890ab",
+    "![after][shot]\n\n[shot]: https://example.com/after.png",
+    "![shot]\n\n[shot]: https://example.com/after.png",
   ])("accepts a screenshot: %s", (body) => {
     expect(checkPrBody(body, uiChange)).toEqual([]);
+  });
+
+  it("rejects a reference-style image without a definition", () => {
+    expect(checkPrBody("![after][missing]", uiChange)).toHaveLength(1);
   });
 
   it("ignores screenshots that only appear inside template comments", () => {

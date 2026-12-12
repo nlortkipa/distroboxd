@@ -64,7 +64,7 @@ Tests live next to the file they test: `src/lib/greeting.ts` → `src/lib/greeti
 6. **Dependencies:** add them with `pnpm add <pkg>` (or `pnpm add -D` for dev tools). Never edit `pnpm-lock.yaml` by hand, and don't use npm or yarn.
 7. **Don't commit secrets** or `.env*` files. Read configuration from `process.env` and document new variables in the README.
 8. **Formatting is Prettier's job.** Run `pnpm format`; don't argue with it.
-9. **Workflows using `pull_request_target`** (`ai-label.yml`, `pr-size.yml`) run with write access, so they must never check out or execute code from the PR. Scripts in `.github/scripts/` must stay dependency-free so workflows can run them without `pnpm install`.
+9. **Workflows using `pull_request_target`** (`ai-label.yml`, `pr-size.yml`) run with write access, so they must never check out or execute code from the PR. Scripts in `.github/scripts/` must stay dependency-free (Node built-ins only) so workflows can run them without `pnpm install`; only their `*.test.mjs` files may import `vitest`.
 10. Keep changes focused on the task. Don't reformat or refactor unrelated code.
 
 ## Git and pull requests

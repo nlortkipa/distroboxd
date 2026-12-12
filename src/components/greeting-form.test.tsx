@@ -42,4 +42,15 @@ describe("GreetingForm", () => {
 
     expect(await screen.findByText("`name` must not be empty.")).toBeDefined();
   });
+
+  it("clears the error once the user edits the name", async () => {
+    mockFetch(400, { error: "`name` must not be empty." });
+    render(<GreetingForm />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Say hello" }));
+    await screen.findByText("`name` must not be empty.");
+    await userEvent.type(screen.getByLabelText("Your name"), "A");
+
+    expect(screen.queryByText("`name` must not be empty.")).toBeNull();
+  });
 });

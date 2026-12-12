@@ -16,10 +16,7 @@ const changedLines = countChangedLines(files);
 const wanted = sizeLabelFor(changedLines);
 console.log(`PR #${number}: ${changedLines} lines changed -> ${wanted}`);
 
-const { data: current } = await gh.request(
-  "GET",
-  `${gh.repoPath}/issues/${number}/labels`,
-);
+const current = await gh.paginate(`${gh.repoPath}/issues/${number}/labels`);
 const currentNames = current.map((label) => label.name);
 
 for (const name of currentNames) {
