@@ -1,10 +1,12 @@
-# distroboxd
+<p align="center">
+  <img src="design/logo/logo.svg" alt="distroboxd logo" width="120" height="120">
+</p>
 
-The distroboxd web app: a [Next.js](https://nextjs.org) project with a front-end and a back-end (API routes) in one codebase, to be deployed on [Vercel](https://vercel.com).
+<h1 align="center">distroboxd</h1>
 
-For now it is a small starter app: one page that calls two API routes. It is there so contributors can check that the toolchain, tests and CI work from end to end before real features land.
-
-![The starter home page: a greeting form that calls the API, and a list of endpoints](docs/images/home.png)
+<p align="center">
+  Letterboxd for Linux distributions: keep a log of the distros you have run, rate and review them, and see what other Linux users think.
+</p>
 
 ## Stack
 
