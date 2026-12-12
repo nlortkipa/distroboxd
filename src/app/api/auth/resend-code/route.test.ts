@@ -28,16 +28,18 @@ it("reports an email with no pending account", async () => {
   expect(sendEmail).not.toHaveBeenCalled();
 });
 
-it("says how long until a resend is allowed", async () => {
+it("says how long until a resend is allowed, and if the code is locked", async () => {
   const url = "http://localhost/api/auth/resend-code?email=ada%40example.org";
   expect(await (await GET(new Request(url))).json()).toEqual({
     retryAfter: 0,
+    locked: false,
   });
   await signup(postJson(testAccount));
   const response = await GET(new Request(url));
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toBe("no-store");
-  const { retryAfter } = await response.json();
+  const { retryAfter, locked } = await response.json();
+  expect(locked).toBe(false);
   expect(retryAfter).toBeGreaterThan(55);
   expect(retryAfter).toBeLessThanOrEqual(60);
 });

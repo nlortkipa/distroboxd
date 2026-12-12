@@ -81,23 +81,44 @@ const cooldownKey = (email: string) => `code-cooldown:${email}`;
 const hourlyKey = (email: string) => `code-hourly:${email}`;
 
 /**
- * Seconds until a new code can be sent to this email (0: now). Reads the same
- * limits as `sendCode` without using them up, so the verify page can show the
- * real countdown after a refresh or when arriving from login.
+ * What the verify page needs on load: seconds until a new code can be sent
+ * (0: now), and whether the current code is locked after too many wrong
+ * guesses. Reads the same limits as `sendCode` without using them up, so the
+ * page is right after a refresh or when arriving from login.
  */
-export async function resendWait(
+export async function codeStatus(
   db: Database,
   input: Input,
   now = new Date(),
-): Promise<{ ok: true; retryAfter: number } | Failure> {
+): Promise<{ ok: true; retryAfter: number; locked: boolean } | Failure> {
   const fields = readFields(input, ["email"] as const);
   if (!fields.ok) return fields;
   const email = normalizeEmail(fields.values.email);
-  const waits = await Promise.all([
+  const [cooldown, hourly, [latest]] = await Promise.all([
     peekRateLimit(db, cooldownKey(email), 1, now),
     peekRateLimit(db, hourlyKey(email), maxCodesPerHour, now),
+    // The same code `verifyEmail` checks: the newest unused one.
+    db
+      .select({
+        attempts: verificationCodes.attempts,
+        expiresAt: verificationCodes.expiresAt,
+      })
+      .from(verificationCodes)
+      .innerJoin(users, eq(users.id, verificationCodes.userId))
+      .where(
+        and(
+          eq(users.email, email),
+          isNull(users.emailVerifiedAt),
+          isNull(verificationCodes.usedAt),
+        ),
+      )
+      .orderBy(desc(verificationCodes.createdAt))
+      .limit(1),
   ]);
-  return { ok: true, retryAfter: Math.max(...waits) };
+  const locked = Boolean(
+    latest && latest.expiresAt > now && latest.attempts >= maxCodeAttempts,
+  );
+  return { ok: true, retryAfter: Math.max(cooldown, hourly), locked };
 }
 
 /**

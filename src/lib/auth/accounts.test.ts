@@ -6,9 +6,9 @@ import { resetDb } from "@/lib/db/test-utils";
 import { sendVerificationEmail } from "@/lib/email";
 import {
   createAccount,
+  codeStatus,
   logIn,
   resendCode,
-  resendWait,
   sendCode,
   verifyEmail,
 } from "./accounts";
@@ -277,17 +277,33 @@ describe("verifyEmail", () => {
   });
 });
 
-describe("resendWait", () => {
+describe("codeStatus", () => {
   it("reports the real wait without using up a send", async () => {
     const wait = (now: Date) =>
-      resendWait(db, { email: "TUX@example.org" }, now);
-    expect(await wait(start)).toEqual({ ok: true, retryAfter: 0 });
+      codeStatus(db, { email: "TUX@example.org" }, now);
+    expect(await wait(start)).toEqual({
+      ok: true,
+      retryAfter: 0,
+      locked: false,
+    });
 
     await signUp();
-    expect(await wait(later(15_000))).toEqual({ ok: true, retryAfter: 45 });
+    expect(await wait(later(15_000))).toEqual({
+      ok: true,
+      retryAfter: 45,
+      locked: false,
+    });
     // Asking again doesn't count as a send or move the cooldown.
-    expect(await wait(later(15_000))).toEqual({ ok: true, retryAfter: 45 });
-    expect(await wait(later(minute))).toEqual({ ok: true, retryAfter: 0 });
+    expect(await wait(later(15_000))).toEqual({
+      ok: true,
+      retryAfter: 45,
+      locked: false,
+    });
+    expect(await wait(later(minute))).toEqual({
+      ok: true,
+      retryAfter: 0,
+      locked: false,
+    });
 
     const [user] = await db.select().from(schema.users);
     for (let i = 1; i <= 4; i++) await sendCode(db, user, later(i * minute));
@@ -295,11 +311,28 @@ describe("resendWait", () => {
     expect(await wait(later(5 * minute))).toEqual({
       ok: true,
       retryAfter: 55 * 60,
+      locked: false,
     });
   });
 
+  it("reports a code locked by wrong guesses until a new one is sent", async () => {
+    const code = await signUp();
+    const status = (now: Date) =>
+      codeStatus(db, { email: tux.email }, now).then((s) => s.ok && s.locked);
+    for (let i = 0; i < 5; i++) {
+      await verifyEmail(db, { email: tux.email, code: wrong(code) }, start);
+    }
+    expect(await status(later(1000))).toBe(true);
+    // An expired code isn't locked: verifying it says it expired.
+    expect(await status(later(11 * minute))).toBe(false);
+
+    const [user] = await db.select().from(schema.users);
+    await sendCode(db, user, later(minute));
+    expect(await status(later(minute + 1000))).toBe(false);
+  });
+
   it("rejects an invalid email", async () => {
-    expect(await resendWait(db, { email: "nope" }, start)).toMatchObject({
+    expect(await codeStatus(db, { email: "nope" }, start)).toMatchObject({
       status: 400,
       field: "email",
     });

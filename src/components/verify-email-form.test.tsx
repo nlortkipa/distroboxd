@@ -9,19 +9,19 @@ import { VerifyEmailForm } from "./verify-email-form";
 vi.mock("next/navigation", () => import("@/test/navigation"));
 
 /**
- * Fakes the API. GET (how long until a resend) answers with the next of
- * `waits`, repeating the last; POST answers with `post`.
+ * Fakes the API. GET (code status) answers with the next of `waits`,
+ * repeating the last, and `locked`; POST answers with `post`.
  */
 function api({
   waits = [0],
+  locked = false,
   post = [200, {}],
-}: { waits?: number[]; post?: [number, unknown] } = {}) {
+}: { waits?: number[]; locked?: boolean; post?: [number, unknown] } = {}) {
   const queue = [...waits];
   const fetch = vi.fn<typeof globalThis.fetch>(async (_url, init) => {
+    const retryAfter = queue.length > 1 ? queue.shift() : queue[0];
     const [status, body] =
-      init?.method === "POST"
-        ? post
-        : [200, { retryAfter: queue.length > 1 ? queue.shift() : queue[0] }];
+      init?.method === "POST" ? post : [200, { retryAfter, locked }];
     return {
       ok: status >= 200 && status < 300,
       status,
@@ -214,6 +214,27 @@ it("disables Verify after too many wrong codes, until a new one is sent", async 
   await user.click(screen.getByRole("button", { name: "Resend code" }));
   await vi.waitFor(() => expect(verify.disabled).toBe(false));
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("stays locked after a refresh, with a countdown to the next code", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ delay: null });
+  api({ waits: [35, 60], locked: true });
+  render(<VerifyEmailForm />);
+  expect(await screen.findByText("Resend code in 35s")).toBeDefined();
+  const verify = screen.getByRole<HTMLButtonElement>("button", {
+    name: /Verify/,
+  });
+  expect(verify.disabled).toBe(true);
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Too many wrong attempts. Request a new code.",
+  );
+
+  await act(async () => {});
+  tick(35);
+  api({ waits: [60] });
+  await user.click(screen.getByRole("button", { name: "Resend code" }));
+  await vi.waitFor(() => expect(verify.disabled).toBe(false));
 });
 
 it("explains a link without an email", () => {

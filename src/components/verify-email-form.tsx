@@ -18,18 +18,27 @@ import { formatCountdown, useCountdown } from "./use-countdown";
 
 const subscribe = () => () => {};
 
-/** Seconds until the server allows another code; 0 if it can't be asked. */
-async function fetchResendWait(email: string) {
+/**
+ * Seconds until the server allows another code, and whether the current code
+ * is locked after too many wrong guesses. Falls back to "now, not locked" if
+ * the server can't be asked: the resend and verify requests report both.
+ */
+async function fetchCodeStatus(email: string) {
   try {
     const response = await fetch(
       `/api/auth/resend-code?email=${encodeURIComponent(email)}`,
       { cache: "no-store" },
     );
-    const data = (await response.json()) as { retryAfter?: unknown };
-    return typeof data.retryAfter === "number" ? data.retryAfter : 0;
+    const data = (await response.json()) as {
+      retryAfter?: unknown;
+      locked?: unknown;
+    };
+    return {
+      retryAfter: typeof data.retryAfter === "number" ? data.retryAfter : 0,
+      locked: data.locked === true,
+    };
   } catch {
-    // The resend request itself reports any wait, so 0 is a safe fallback.
-    return 0;
+    return { retryAfter: 0, locked: false };
   }
 }
 
@@ -46,8 +55,8 @@ export function VerifyEmailForm() {
   const [resending, setResending] = useState(false);
   // Too many wrong guesses: this code is dead until a new one is sent.
   const [locked, setLocked] = useState(false);
-  // Seconds until the server allows another code, asked for on load and after
-  // each send, so it's right after a refresh or when arriving from login.
+  // Seconds until the server allows another code. This and `locked` are asked
+  // for on load, so they're right after a refresh or when arriving from login.
   const [resendIn, setResendIn] = useCountdown();
   const [waitKnown, setWaitKnown] = useState(false);
   const interactive = useSyncExternalStore(
@@ -68,9 +77,13 @@ export function VerifyEmailForm() {
   useEffect(() => {
     if (!email) return;
     let active = true;
-    fetchResendWait(email).then((seconds) => {
+    fetchCodeStatus(email).then((status) => {
       if (!active) return;
-      setResendIn(seconds);
+      setResendIn(status.retryAfter);
+      if (status.locked) {
+        setLocked(true);
+        setCodeError("Too many wrong attempts. Request a new code.");
+      }
       setWaitKnown(true);
     });
     return () => {
@@ -136,9 +149,9 @@ export function VerifyEmailForm() {
       setLocked(false);
       setStatus("New code sent.");
       // Usually a minute, but longer once the hourly limit is reached.
-      const seconds = await fetchResendWait(email);
+      const { retryAfter } = await fetchCodeStatus(email);
       if (id !== generation.current) return;
-      setResendIn(seconds);
+      setResendIn(retryAfter);
       setResending(false);
       return;
     }
