@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { LuArrowRight, LuArrowUpRight } from "react-icons/lu";
 import { SiGithub } from "react-icons/si";
 
-import valley from "@/assets/valley.avif";
+import valley from "@/assets/valley.avif?url";
+import { AccountNav, GuestLinks } from "@/components/account-nav";
 import { Brand } from "@/components/brand";
 import { DistroShelf } from "@/components/distro-shelf";
 import styles from "./page.module.css";
@@ -23,12 +25,9 @@ export default function Home() {
           >
             <SiGithub size={21} aria-hidden="true" />
           </a>
-          <Link href="/login" className="py-2 hover:text-lavender">
-            Log in
-          </Link>
-          <Link href="/create-account" className="primary-action">
-            Create account
-          </Link>
+          <Suspense fallback={<GuestLinks />}>
+            <AccountNav />
+          </Suspense>
         </nav>
       </header>
       <main>

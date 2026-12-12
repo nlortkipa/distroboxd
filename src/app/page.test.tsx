@@ -1,8 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
+import { GuestLinks } from "@/components/account-nav";
 import Home from "./page";
+
+// The real nav is an async server component that reads the session cookie.
+vi.mock("@/components/account-nav", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/components/account-nav")>();
+  return { ...actual, AccountNav: () => <GuestLinks /> };
+});
 
 afterEach(cleanup);
 

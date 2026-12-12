@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
+import { resetNavigation } from "@/test/navigation";
 import ForgotPasswordPage from "./page";
 
-afterEach(cleanup);
+vi.mock("next/navigation", () => import("@/test/navigation"));
+
+afterEach(() => {
+  cleanup();
+  resetNavigation();
+});
 
 it("validates the recovery address without pretending to send a code", async () => {
   const user = userEvent.setup();

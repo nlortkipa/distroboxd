@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
+import { mockFetch, resetNavigation, router } from "@/test/navigation";
 import CreateAccountPage from "./page";
 
-afterEach(cleanup);
+vi.mock("next/navigation", () => import("@/test/navigation"));
+
+afterEach(() => {
+  cleanup();
+  resetNavigation();
+});
 
 it("links to login and identifies the username, email and new password for autofill", () => {
   render(<CreateAccountPage />);
@@ -50,7 +56,7 @@ it("associates empty-field errors with the inputs and focuses the first one", as
   expect(screen.queryByRole("status")).toBeNull();
 });
 
-it("rejects malformed fields, accepts corrections and never claims to create an account", async () => {
+it("rejects malformed fields, then signs up and asks for the emailed code", async () => {
   const user = userEvent.setup();
   render(<CreateAccountPage />);
   const username = screen.getByLabelText("Username");
@@ -69,15 +75,33 @@ it("rejects malformed fields, accepts corrections and never claims to create an 
   expect(errors[2].textContent).toContain("at least 8");
   expect(screen.queryByRole("status")).toBeNull();
 
+  const fetch = mockFetch(201, { email: "test@example.org" });
   await user.clear(username);
   await user.type(username, "tux");
   await user.type(email, "example.org");
   await user.type(password, "123");
   expect(screen.queryByRole("alert")).toBeNull();
   await user.click(submit);
-  expect(screen.getByRole("status").textContent).toContain(
-    "No account was created",
+  expect(JSON.parse(String(fetch.mock.lastCall?.[1]?.body))).toEqual({
+    username: "tux",
+    email: "test@example.org",
+    password: "short123",
+  });
+  expect(router.push).toHaveBeenCalledWith(
+    "/verify-email?email=test%40example.org",
   );
-  await user.clear(username);
-  expect(screen.queryByRole("status")).toBeNull();
+});
+
+it("shows a taken username next to the field", async () => {
+  const user = userEvent.setup();
+  mockFetch(409, { error: "That username is taken.", field: "username" });
+  render(<CreateAccountPage />);
+  await user.type(screen.getByLabelText("Username"), "tux");
+  await user.type(screen.getByLabelText("Email"), "tux@example.org");
+  await user.type(screen.getByLabelText("Password"), "penguins!{Enter}");
+  const username = screen.getByLabelText("Username");
+  expect(screen.getByRole("alert").textContent).toBe("That username is taken.");
+  expect(username.getAttribute("aria-invalid")).toBe("true");
+  expect(document.activeElement).toBe(username);
+  expect(router.push).not.toHaveBeenCalled();
 });

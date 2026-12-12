@@ -59,5 +59,9 @@ describe("auth field validation", () => {
     expect(validateAuthField("password", "abcdef🐧")).toMatch(/at least 8/);
     expect(validateAuthField("password", "abcdefg🐧")).toBeUndefined();
     expect(validateAuthField("password", "1234567 ")).toBeUndefined();
+    expect(validateAuthField("password", "🐧".repeat(256))).toBeUndefined();
+    expect(validateAuthField("password", "a".repeat(257))).toMatch(
+      /at most 256/,
+    );
   });
 });

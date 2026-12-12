@@ -63,6 +63,7 @@ Explain _why_ in the body when it isn't obvious from the summary.
 - API routes validate their input and return `{"error": "..."}` with a 4xx status on bad input. Keep logic in `src/lib/` so it can be unit tested without HTTP.
 - Prettier formats the code; don't hand-format. Run `pnpm format` before committing.
 - Never commit secrets or `.env` files. Use Vercel environment variables.
+- Database changes go in `src/lib/db/schema.ts` with a migration from `pnpm db:generate`. See [Database](README.md#database).
 
 ## Automation
 

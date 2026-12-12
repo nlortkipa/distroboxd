@@ -56,4 +56,15 @@ button {
   .primary-action:active {
     background: #a787ff;
   }
+
+  .primary-action:disabled {
+    cursor: not-allowed;
+    background: #6e6390;
+    color: #2a2440;
+  }
+
+  .primary-action[aria-disabled="true"] {
+    cursor: progress;
+    background: #a787ff;
+  }
 }
