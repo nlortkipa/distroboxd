@@ -209,11 +209,19 @@ it("disables Verify after too many wrong codes, until a new one is sent", async 
   expect(screen.getByRole("alert").textContent).toBe(
     "Too many wrong attempts. Request a new code.",
   );
+  // Typing doesn't hide why Verify is disabled.
+  const input = screen.getByLabelText<HTMLInputElement>("Verification code");
+  await user.type(input, "7");
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Too many wrong attempts. Request a new code.",
+  );
 
   api({ waits: [0, 60] });
   await user.click(screen.getByRole("button", { name: "Resend code" }));
   await vi.waitFor(() => expect(verify.disabled).toBe(false));
   expect(screen.queryByRole("alert")).toBeNull();
+  // The old code is cleared, ready for the new one.
+  expect(input.value).toBe("");
 });
 
 it("stays locked after a refresh, with a countdown to the next code", async () => {

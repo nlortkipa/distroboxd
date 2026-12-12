@@ -67,6 +67,7 @@ export function VerifyEmailForm() {
   // Bumped when the form goes away (including a hidden cached route), so a
   // late reply can't navigate or change what's on screen.
   const generation = useRef(0);
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const current = generation;
     return () => {
@@ -145,6 +146,8 @@ export function VerifyEmailForm() {
     const result = await postJson("/api/auth/resend-code", { email });
     if (id !== generation.current) return;
     if (result.ok) {
+      // The old code is useless now, so don't leave it in the field.
+      if (input.current) input.current.value = "";
       setCodeError(undefined);
       setLocked(false);
       setStatus("New code sent.");
@@ -190,6 +193,7 @@ export function VerifyEmailForm() {
             <div className={styles.control}>
               <LuKeyRound size={19} aria-hidden="true" />
               <input
+                ref={input}
                 id={id}
                 name="code"
                 required
@@ -201,7 +205,8 @@ export function VerifyEmailForm() {
                 aria-describedby={codeError ? `${id}-error` : undefined}
                 className="tracking-[0.3em]"
                 onChange={() => {
-                  setCodeError(undefined);
+                  // A locked code stays explained until a new one is sent.
+                  if (!locked) setCodeError(undefined);
                   setFormError(undefined);
                 }}
               />
