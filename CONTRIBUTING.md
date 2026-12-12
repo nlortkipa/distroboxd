@@ -9,7 +9,7 @@ Thanks for helping out. This guide covers the workflow from picking an issue to 
 3. **Make the change**, with tests. Run `pnpm check` and `pnpm build` before pushing.
 4. **Open a pull request** against `main` and fill in the template.
 5. **Address review.** Push new commits to the same branch; don't force-push over review comments unless asked.
-6. A maintainer **squash-merges** the PR once CI is green and it's approved.
+6. A maintainer **squash-merges** the PR once CI is green and it's approved. Merging to `main` deploys to production at <https://distroboxd.vercel.app>. PRs get no preview deployment, so test your change locally.
 
 ## Branch names
 

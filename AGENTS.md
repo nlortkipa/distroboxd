@@ -49,6 +49,7 @@ src/
   ISSUE_TEMPLATE/         Bug report and feature request forms
   pull_request_template.md
 .coderabbit.yaml          CodeRabbit AI review config
+vercel.json               Vercel: only main deploys
 ```
 
 Tests live next to the file they test: `src/lib/greeting.ts` → `src/lib/greeting.test.ts`.
@@ -75,6 +76,7 @@ Tests live next to the file they test: `src/lib/greeting.ts` → `src/lib/greeti
   - **Screenshots** for UI changes: before and after, or just after for new UI. The "PR description" check fails if UI files changed (`src/**/*.{tsx,jsx,css}` except tests, or images in `public/`) and the body has no image. If nothing visible changed, write `No visible UI change` on its own line under Screenshots. Don't use `- [ ]` checkboxes in PR descriptions.
   - **How it was tested**: the commands you ran and what you checked by hand.
 - Link the issue with `Closes #<number>`.
+- Deploys: pushes to `main` deploy to production on Vercel (<https://distroboxd.vercel.app>). PRs and other branches never deploy (`vercel.json`), so don't wait for a preview URL. Verify locally with `pnpm build && pnpm start`.
 - On PRs, CI runs checks, a workflow adds a `size/*` label, and an AI model adds topic labels, and CodeRabbit reviews the code. Address real CodeRabbit findings; when a finding is wrong, reply to its comment explaining why. Follow the rules in `.coderabbit.yaml` `path_instructions` too.
 
 <!-- The blocks below are managed by Next.js (`next dev` re-adds them). Keep them. -->

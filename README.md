@@ -68,12 +68,10 @@ curl -X POST http://localhost:3000/api/greet \
 
 Production: **<https://distroboxd.vercel.app>**, from the `distroboxd` project in the HC team on Vercel.
 
-Vercel is connected to this GitHub repository:
+- Every push to `main` (including merged PRs) builds and deploys to production automatically.
+- Pull requests and other branches **never** deploy: [`vercel.json`](vercel.json) turns Git deployments off for every branch except `main`. Check PRs locally with `pnpm build && pnpm start`.
 
-- Every push to `main` deploys to production.
-- Every pull request gets its own preview deployment, linked from the PR.
-
-The repository needs no Vercel config file. In the project settings, the framework preset is Next.js and the Node.js version is 24.x.
+Vercel project settings: framework preset Next.js, Node.js 24.x, production branch `main`, and PR and commit comments turned off.
 
 ## Contributing
 
