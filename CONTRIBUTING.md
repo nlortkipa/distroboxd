@@ -101,7 +101,7 @@ Optional repository **variables** (same settings page, **Variables** tab):
 
 To change labels, edit [`.github/labels.json`](.github/labels.json). Labels with `"ai": false` are never applied by the AI labeler. Run **Actions → Sync labels → Run workflow** to apply changes without waiting for a merge.
 
-Recommended branch protection for `main`: require the **Lint, typecheck, test and build** and **Screenshots for UI changes** checks to pass, and require one approving review.
+`main` is protected by the **Protect main** ruleset (**Settings → Rules → Rulesets**): no direct pushes, force pushes or deletion; changes land through squash-merged PRs; and the **Lint, typecheck, test and build** and **Screenshots for UI changes** checks must pass. Approvals aren't required yet, because a solo maintainer can't approve their own PRs. Raise `required_approving_review_count` once there are more maintainers.
 
 #### Security note
 
