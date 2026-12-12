@@ -87,15 +87,16 @@ curl -X POST http://localhost:3000/api/greet \
 
 ### Accounts
 
-All take and return JSON (`content-type: application/json` is required). Errors are `4xx {"error": string, "field"?: string, "reason"?: string}`; `field` names the form field the error belongs to.
+POST endpoints take JSON (`content-type: application/json` is required); all return JSON. Errors are `4xx {"error": string, "field"?: string, "reason"?: string}`; `field` names the form field the error belongs to.
 
-| Method | Path                     | Body                                | Success                                     |
-| ------ | ------------------------ | ----------------------------------- | ------------------------------------------- |
-| POST   | `/api/auth/signup`       | `{"username", "email", "password"}` | `201 {"email"}`, and a 6-digit code is sent |
-| POST   | `/api/auth/verify-email` | `{"email", "code"}`                 | `200 {"username"}` with a session cookie    |
-| POST   | `/api/auth/resend-code`  | `{"email"}`                         | `200 {}`, and a new code is sent            |
-| POST   | `/api/auth/login`        | `{"identifier", "password"}`        | `200 {"username"}` with a session cookie    |
-| POST   | `/api/auth/logout`       | `{}`                                | `204`, session ended and cookie cleared     |
+| Method | Path                     | Body                                | Success                                                          |
+| ------ | ------------------------ | ----------------------------------- | ---------------------------------------------------------------- |
+| POST   | `/api/auth/signup`       | `{"username", "email", "password"}` | `201 {"email"}`, and a 6-digit code is sent                      |
+| POST   | `/api/auth/verify-email` | `{"email", "code"}`                 | `200 {"username"}` with a session cookie                         |
+| GET    | `/api/auth/resend-code`  | `?email=`                           | `200 {"retryAfter"}`, seconds until a resend is allowed (0: now) |
+| POST   | `/api/auth/resend-code`  | `{"email"}`                         | `200 {}`, and a new code is sent                                 |
+| POST   | `/api/auth/login`        | `{"identifier", "password"}`        | `200 {"username"}` with a session cookie                         |
+| POST   | `/api/auth/logout`       | `{}`                                | `204`, session ended and cookie cleared                          |
 
 `identifier` is a username or an email. Login returns `403` with `"reason": "unverified"` and the account's `email` when the email isn't verified yet.
 

@@ -88,7 +88,7 @@ it("rejects malformed fields, then signs up and asks for the emailed code", asyn
     password: "short123",
   });
   expect(router.push).toHaveBeenCalledWith(
-    "/verify-email?email=test%40example.org&sent=1",
+    "/verify-email?email=test%40example.org",
   );
 });
 

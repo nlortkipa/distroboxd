@@ -5,7 +5,7 @@ import { and, desc, eq, gt, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { type AuthField, validateAuthField } from "@/lib/auth-validation";
 import { type Database, schema, uniqueViolation } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/email";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit, peekRateLimit } from "@/lib/rate-limit";
 import {
   codeCooldownMs,
   codeLifetimeMs,
@@ -77,6 +77,29 @@ const minutes = (seconds: number) => {
   return `${n} minute${n === 1 ? "" : "s"}`;
 };
 
+const cooldownKey = (email: string) => `code-cooldown:${email}`;
+const hourlyKey = (email: string) => `code-hourly:${email}`;
+
+/**
+ * Seconds until a new code can be sent to this email (0: now). Reads the same
+ * limits as `sendCode` without using them up, so the verify page can show the
+ * real countdown after a refresh or when arriving from login.
+ */
+export async function resendWait(
+  db: Database,
+  input: Input,
+  now = new Date(),
+): Promise<{ ok: true; retryAfter: number } | Failure> {
+  const fields = readFields(input, ["email"] as const);
+  if (!fields.ok) return fields;
+  const email = normalizeEmail(fields.values.email);
+  const waits = await Promise.all([
+    peekRateLimit(db, cooldownKey(email), 1, now),
+    peekRateLimit(db, hourlyKey(email), maxCodesPerHour, now),
+  ]);
+  return { ok: true, retryAfter: Math.max(...waits) };
+}
+
 /**
  * Creates and emails a new code for an unverified account, superseding older
  * codes. Limited per email address, so signing up again can't bypass it.
@@ -88,7 +111,7 @@ export async function sendCode(
 ): Promise<{ ok: true } | Failure> {
   const cooldown = await consumeRateLimit(
     db,
-    `code-cooldown:${user.email}`,
+    cooldownKey(user.email),
     1,
     codeCooldownMs,
     now,
@@ -102,7 +125,7 @@ export async function sendCode(
   }
   const hourly = await consumeRateLimit(
     db,
-    `code-hourly:${user.email}`,
+    hourlyKey(user.email),
     maxCodesPerHour,
     60 * 60_000,
     now,

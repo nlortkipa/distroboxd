@@ -8,6 +8,7 @@ import {
   createAccount,
   logIn,
   resendCode,
+  resendWait,
   sendCode,
   verifyEmail,
 } from "./accounts";
@@ -273,6 +274,35 @@ describe("verifyEmail", () => {
     expect(
       await verifyEmail(db, { email: "nobody@example.org", code: "123456" }),
     ).toMatchObject({ status: 404 });
+  });
+});
+
+describe("resendWait", () => {
+  it("reports the real wait without using up a send", async () => {
+    const wait = (now: Date) =>
+      resendWait(db, { email: "TUX@example.org" }, now);
+    expect(await wait(start)).toEqual({ ok: true, retryAfter: 0 });
+
+    await signUp();
+    expect(await wait(later(15_000))).toEqual({ ok: true, retryAfter: 45 });
+    // Asking again doesn't count as a send or move the cooldown.
+    expect(await wait(later(15_000))).toEqual({ ok: true, retryAfter: 45 });
+    expect(await wait(later(minute))).toEqual({ ok: true, retryAfter: 0 });
+
+    const [user] = await db.select().from(schema.users);
+    for (let i = 1; i <= 4; i++) await sendCode(db, user, later(i * minute));
+    // Five codes this hour: the hourly limit outlasts the minute cooldown.
+    expect(await wait(later(5 * minute))).toEqual({
+      ok: true,
+      retryAfter: 55 * 60,
+    });
+  });
+
+  it("rejects an invalid email", async () => {
+    expect(await resendWait(db, { email: "nope" }, start)).toMatchObject({
+      status: 400,
+      field: "email",
+    });
   });
 });
 

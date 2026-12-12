@@ -3,17 +3,42 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import {
-  mockFetch,
-  resetNavigation,
-  router,
-  setSearchParams,
-} from "@/test/navigation";
+import { resetNavigation, router, setSearchParams } from "@/test/navigation";
 import { VerifyEmailForm } from "./verify-email-form";
 
 vi.mock("next/navigation", () => import("@/test/navigation"));
 
-beforeEach(() => setSearchParams({ email: "tux@example.org" }));
+/**
+ * Fakes the API. GET (how long until a resend) answers with the next of
+ * `waits`, repeating the last; POST answers with `post`.
+ */
+function api({
+  waits = [0],
+  post = [200, {}],
+}: { waits?: number[]; post?: [number, unknown] } = {}) {
+  const queue = [...waits];
+  const fetch = vi.fn<typeof globalThis.fetch>(async (_url, init) => {
+    const [status, body] =
+      init?.method === "POST"
+        ? post
+        : [200, { retryAfter: queue.length > 1 ? queue.shift() : queue[0] }];
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      json: async () => body,
+    } as Response;
+  });
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+const posts = (fetch: ReturnType<typeof api>) =>
+  fetch.mock.calls.filter(([, init]) => init?.method === "POST");
+
+beforeEach(() => {
+  setSearchParams({ email: "tux@example.org" });
+  api();
+});
 afterEach(() => {
   cleanup();
   resetNavigation();
@@ -35,18 +60,18 @@ it("names the address, and asks for a one-time code", () => {
 
 it("checks the code locally before sending it", async () => {
   const user = userEvent.setup();
-  const fetch = mockFetch(200);
+  const fetch = api();
   render(<VerifyEmailForm />);
   await user.type(screen.getByLabelText("Verification code"), "12a{Enter}");
   expect(screen.getByRole("alert").textContent).toBe(
     "Enter the 6-digit code from the email.",
   );
-  expect(fetch).not.toHaveBeenCalled();
+  expect(posts(fetch)).toEqual([]);
 });
 
 it("verifies the code and goes home", async () => {
   const user = userEvent.setup();
-  const fetch = mockFetch(200, { username: "tux" });
+  const fetch = api({ post: [200, { username: "tux" }] });
   render(<VerifyEmailForm />);
   await user.type(screen.getByLabelText("Verification code"), "042 917{Enter}");
   expect(fetch).toHaveBeenCalledWith(
@@ -63,7 +88,7 @@ it.each([
   ["This code has expired. Request a new one.", "code"],
 ])("shows “%s” on the code field", async (error, field) => {
   const user = userEvent.setup();
-  mockFetch(400, { error, field });
+  api({ post: [400, { error, field }] });
   render(<VerifyEmailForm />);
   const input = screen.getByLabelText("Verification code");
   await user.type(input, "123456{Enter}");
@@ -72,59 +97,101 @@ it.each([
   expect(router.push).not.toHaveBeenCalled();
 });
 
-it("resends the code, then counts down before allowing another", async () => {
+it("asks the server how long until a resend when it loads", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  setSearchParams({ email: "tux+a@example.org" });
+  const fetch = api({ waits: [42] });
+  render(<VerifyEmailForm />);
+  // Not clickable until the server has answered.
+  expect(screen.getByRole("button", { name: "Resend code" }).ariaDisabled).toBe(
+    "true",
+  );
+  expect(await screen.findByText("Resend code in 42s")).toBeDefined();
+  expect(fetch).toHaveBeenCalledWith(
+    "/api/auth/resend-code?email=tux%2Ba%40example.org",
+    { cache: "no-store" },
+  );
+  await act(async () => {}); // let the countdown effect schedule its timer
+  tick(42);
+  expect(screen.getByRole("button", { name: "Resend code" }).ariaDisabled).toBe(
+    "false",
+  );
+});
+
+it("offers a resend straight away when the server allows one", async () => {
+  render(<VerifyEmailForm />);
+  const button = screen.getByRole("button", { name: "Resend code" });
+  await vi.waitFor(() => expect(button.ariaDisabled).toBe("false"));
+});
+
+it("resends the code, then counts down from the server's new wait", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const user = userEvent.setup({ delay: null });
-  const fetch = mockFetch(200);
+  const fetch = api({ waits: [0, 60] });
   render(<VerifyEmailForm />);
-  await user.click(screen.getByRole("button", { name: "Resend code" }));
-  expect(fetch).toHaveBeenCalledWith(
-    "/api/auth/resend-code",
-    expect.objectContaining({
-      body: JSON.stringify({ email: "tux@example.org" }),
-    }),
-  );
+  const button = screen.getByRole("button", { name: "Resend code" });
+  await vi.waitFor(() => expect(button.ariaDisabled).toBe("false"));
+  await user.click(button);
+  expect(posts(fetch)).toEqual([
+    [
+      "/api/auth/resend-code",
+      expect.objectContaining({
+        body: JSON.stringify({ email: "tux@example.org" }),
+      }),
+    ],
+  ]);
+  expect(await screen.findByText("Resend code in 1:00")).toBeDefined();
   expect(screen.getByRole("status").textContent).toBe(
     "We sent a new code to tux@example.org.",
   );
-  expect(screen.queryByRole("button", { name: "Resend code" })).toBeNull();
-  expect(await screen.findByText("Resend code in 1:00")).toBeDefined();
-  await act(async () => {}); // let the countdown effect schedule its timer
+  await act(async () => {});
   tick(18);
   expect(screen.getByText("Resend code in 42s")).toBeDefined();
   tick(42);
   expect(screen.getByRole("button", { name: "Resend code" })).toBeDefined();
 });
 
-it("starts counting down right after sign-up", () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  setSearchParams({ email: "tux@example.org", sent: "1" });
+it("shows the hourly wait after the last code of the hour", async () => {
+  const user = userEvent.setup();
+  api({ waits: [0, 3540] });
   render(<VerifyEmailForm />);
-  expect(screen.getByText("Resend code in 1:00")).toBeDefined();
-  tick(60);
-  expect(screen.getByRole("button", { name: "Resend code" })).toBeDefined();
+  const button = screen.getByRole("button", { name: "Resend code" });
+  await vi.waitFor(() => expect(button.ariaDisabled).toBe("false"));
+  await user.click(button);
+  expect(await screen.findByText("Resend code in 59:00")).toBeDefined();
 });
 
-it("turns the server's cooldown into a countdown instead of an error", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  const user = userEvent.setup({ delay: null });
-  mockFetch(429, {
-    error: "Wait 39 seconds before requesting another code.",
-    reason: "cooldown",
-    retryAfter: 39,
+it("turns a cooldown reply into a countdown instead of an error", async () => {
+  const user = userEvent.setup();
+  api({
+    post: [
+      429,
+      {
+        error: "Wait 39 seconds before requesting another code.",
+        reason: "cooldown",
+        retryAfter: 39,
+      },
+    ],
   });
   render(<VerifyEmailForm />);
-  await user.click(screen.getByRole("button", { name: "Resend code" }));
+  const button = screen.getByRole("button", { name: "Resend code" });
+  await vi.waitFor(() => expect(button.ariaDisabled).toBe("false"));
+  await user.click(button);
   expect(await screen.findByText("Resend code in 39s")).toBeDefined();
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
 it("disables Verify after too many wrong codes, until a new one is sent", async () => {
   const user = userEvent.setup();
-  mockFetch(429, {
-    error: "Too many wrong attempts. Request a new code.",
-    field: "code",
-    reason: "code-locked",
+  api({
+    post: [
+      429,
+      {
+        error: "Too many wrong attempts. Request a new code.",
+        field: "code",
+        reason: "code-locked",
+      },
+    ],
   });
   render(<VerifyEmailForm />);
   await user.type(screen.getByLabelText("Verification code"), "123456{Enter}");
@@ -136,9 +203,9 @@ it("disables Verify after too many wrong codes, until a new one is sent", async 
     "Too many wrong attempts. Request a new code.",
   );
 
-  mockFetch(200);
+  api({ waits: [0, 60] });
   await user.click(screen.getByRole("button", { name: "Resend code" }));
-  expect(verify.disabled).toBe(false);
+  await vi.waitFor(() => expect(verify.disabled).toBe(false));
   expect(screen.queryByRole("alert")).toBeNull();
 });
 

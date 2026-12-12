@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { type Database, schema } from "@/lib/db";
 
@@ -34,4 +34,22 @@ export async function consumeRateLimit(
       Math.ceil((row.resetAt.getTime() - now.getTime()) / 1000),
     ),
   };
+}
+
+/**
+ * Seconds until `key` allows another use, without counting one. 0 when a use
+ * would be allowed now.
+ */
+export async function peekRateLimit(
+  db: Database,
+  key: string,
+  limit: number,
+  now = new Date(),
+) {
+  const [row] = await db
+    .select()
+    .from(rateLimits)
+    .where(eq(rateLimits.key, key));
+  if (!row || row.resetAt <= now || row.count < limit) return 0;
+  return Math.max(1, Math.ceil((row.resetAt.getTime() - now.getTime()) / 1000));
 }

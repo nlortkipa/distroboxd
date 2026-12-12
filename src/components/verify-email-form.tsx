@@ -12,14 +12,26 @@ import {
 } from "react";
 import { LuArrowRight, LuCircleAlert, LuKeyRound } from "react-icons/lu";
 
-import { codeCooldownMs } from "@/lib/auth/limits";
 import { postJson } from "@/lib/post-json";
 import styles from "./auth-form.module.css";
 import { formatCountdown, useCountdown } from "./use-countdown";
 
-const cooldownSeconds = codeCooldownMs / 1000;
-
 const subscribe = () => () => {};
+
+/** Seconds until the server allows another code; 0 if it can't be asked. */
+async function fetchResendWait(email: string) {
+  try {
+    const response = await fetch(
+      `/api/auth/resend-code?email=${encodeURIComponent(email)}`,
+      { cache: "no-store" },
+    );
+    const data = (await response.json()) as { retryAfter?: unknown };
+    return typeof data.retryAfter === "number" ? data.retryAfter : 0;
+  } catch {
+    // The resend request itself reports any wait, so 0 is a safe fallback.
+    return 0;
+  }
+}
 
 /** Asks for the 6-digit code emailed to `?email=` and can resend it. */
 export function VerifyEmailForm() {
@@ -34,10 +46,10 @@ export function VerifyEmailForm() {
   const [resending, setResending] = useState(false);
   // Too many wrong guesses: this code is dead until a new one is sent.
   const [locked, setLocked] = useState(false);
-  // Right after sign-up a code was just sent, so a resend has to wait.
-  const [resendIn, setResendIn] = useCountdown(
-    params.get("sent") ? cooldownSeconds : 0,
-  );
+  // Seconds until the server allows another code, asked for on load and after
+  // each send, so it's right after a refresh or when arriving from login.
+  const [resendIn, setResendIn] = useCountdown();
+  const [waitKnown, setWaitKnown] = useState(false);
   const interactive = useSyncExternalStore(
     subscribe,
     () => true,
@@ -52,6 +64,19 @@ export function VerifyEmailForm() {
       current.current++;
     };
   }, []);
+
+  useEffect(() => {
+    if (!email) return;
+    let active = true;
+    fetchResendWait(email).then((seconds) => {
+      if (!active) return;
+      setResendIn(seconds);
+      setWaitKnown(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [email, setResendIn]);
 
   if (!email) {
     return (
@@ -99,20 +124,26 @@ export function VerifyEmailForm() {
   }
 
   async function resend() {
-    if (resending || resendIn > 0) return;
+    if (resending || resendIn > 0 || !waitKnown) return;
     setResending(true);
     setStatus(undefined);
     setFormError(undefined);
     const id = generation.current;
     const result = await postJson("/api/auth/resend-code", { email });
     if (id !== generation.current) return;
-    setResending(false);
     if (result.ok) {
       setCodeError(undefined);
       setLocked(false);
       setStatus(`We sent a new code to ${email}.`);
-      setResendIn(cooldownSeconds);
-    } else if (result.retryAfter) {
+      // Usually a minute, but longer once the hourly limit is reached.
+      const seconds = await fetchResendWait(email);
+      if (id !== generation.current) return;
+      setResendIn(seconds);
+      setResending(false);
+      return;
+    }
+    setResending(false);
+    if (result.retryAfter) {
       // Count down until the server allows another. The one-a-minute
       // cooldown needs no message; the hourly limit explains itself.
       setResendIn(result.retryAfter);
@@ -222,7 +253,7 @@ export function VerifyEmailForm() {
           <button
             type="button"
             onClick={resend}
-            aria-disabled={resending || !interactive}
+            aria-disabled={resending || !interactive || !waitKnown}
             className="font-semibold text-lavender hover:underline hover:underline-offset-[0.2em]"
           >
             {resending ? "Sending…" : "Resend code"}

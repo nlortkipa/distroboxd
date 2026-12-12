@@ -255,8 +255,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if (result.ok) {
       // Keep the button disabled while the next page loads.
       if (mode === "signup") {
-        // `sent` starts the resend countdown, since a code just went out.
-        router.push(`${verifyEmailPath(String(result.data.email))}&sent=1`);
+        router.push(verifyEmailPath(String(result.data.email)));
       } else {
         router.push("/");
         router.refresh();
