@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="512" height="512" role="img" aria-labelledby="title">
+  <title id="title">distroboxd</title>
+  <path fill="#202830" d="M512 64
+    C698 64 802.2 89.2 868.5 155.5
+    S960 326 960 512
+    S934.8 802.2 868.5 868.5
+    S698 960 512 960
+    S221.8 934.8 155.5 868.5
+    S64 698 64 512
+    S89.2 221.8 155.5 155.5
+    S326 64 512 64Z"/>
+  <g transform="translate(512 510)">
+    <ellipse cx="-237.7" rx="140.3" ry="140" fill="#ff8000"/>
+    <ellipse cx="237.7" rx="140.3" ry="140" fill="#40bcf4"/>
+    <ellipse rx="140.3" ry="140" fill="#00e054"/>
+    <circle r="119" fill="#101820"/>
+    <path fill="#fff" d="M-79 89Q-72 53-40 40H40Q72 53 79 89A119 119 0 0 1-79 89Z"/>
+    <g fill="#fff">
+      <ellipse cx="-35" cy="-13" rx="31" ry="48"/>
+      <ellipse cx="35" cy="-13" rx="31" ry="48"/>
+    </g>
+    <g fill="#101820">
+      <ellipse cx="-28" cy="-3" rx="13" ry="23"/>
+      <ellipse cx="28" cy="-3" rx="13" ry="23"/>
+    </g>
+    <path fill="#ff8000" d="M-74 34C-74 25-54 22-40 13Q0-10 40 13C54 22 74 25 74 34C74 48 27 79 0 79S-74 48-74 34Z"/>
+    <path fill="#101820" d="M-53 36Q0 55 53 36Q0 74-53 36Z"/>
+    <path fill="#fff" d="M-118.85-74.4a140.3 140 0 0 0 0 148.8 140.3 140 0 0 0 0-148.8ZM118.85-74.4a140.3 140 0 0 0 0 148.8 140.3 140 0 0 0 0-148.8Z"/>
+  </g>
+</svg>
