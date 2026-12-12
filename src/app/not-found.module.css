@@ -1,0 +1,90 @@
+.page {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100svh;
+}
+
+.page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  max-width: min(125rem, 190svh);
+  margin-inline: auto;
+  background: url("../assets/trail.avif") 70% 33% / cover no-repeat;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #0008 12%,
+    #0006 46%,
+    black 60% 93%,
+    transparent
+  );
+}
+
+.header,
+.message {
+  width: min(84%, 75rem);
+  margin-inline: auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  min-height: clamp(4rem, 12svh, 6rem);
+  font-size: clamp(1.375rem, 3vw, 1.625rem);
+}
+
+.message {
+  align-self: center;
+  padding-block: 1rem min(7rem, 12svh);
+}
+
+.message h1 {
+  font-size: clamp(1.875rem, 5.45vw, 5.125rem);
+  line-height: 1.05;
+  font-weight: 750;
+  letter-spacing: -0.055em;
+}
+
+.message p {
+  max-width: 50%;
+  margin-block: 1.25rem 2rem;
+  color: var(--color-mist);
+  font-size: clamp(1.0625rem, 1.43vw, 1.3125rem);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+@media (max-width: 28rem), (max-aspect-ratio: 9/10) {
+  .page {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .page::before {
+    position: static;
+    grid-row: 2;
+    height: clamp(10rem, min(115vw, 60svh), 100svh - 20rem);
+    background-position: right center;
+    mask-image: linear-gradient(transparent, black 12% 78%, transparent);
+  }
+
+  .message {
+    align-self: start;
+    padding-block: 1.5rem;
+    text-align: center;
+  }
+
+  .message h1 {
+    font-size: clamp(2rem, 10vw, 3.5rem);
+  }
+
+  .message p {
+    max-width: none;
+    margin-block: 1rem 1.5rem;
+    font-size: clamp(1rem, 2.5vw, 1.25rem);
+  }
+}
