@@ -1,3 +1,0 @@
-- 01 **Clover** — A heart-shaped white face and a small orange bill turn the green circle into a front-facing penguin chick.
-- 02 **Tux** — A green rim frames a black penguin with tall white eyes and a broad smiling bill inspired by the Linux mascot.
-- 03 **Gentoo** — A right-facing penguin pairs a sweeping white eye patch with a tapered orange bill against the original green.

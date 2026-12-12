@@ -1,3 +1,0 @@
-- logo-01 — Tux Trio: amber and glacier-blue dots with white overlap lenses on a charcoal squircle; the middle dot is a slate penguin head with a white heart-shaped face and an amber beak.
-- logo-02 — Little Blue: coral and aqua dots around a little-blue-penguin head (blue cap, white bib, round white-ringed eyes, dark beak) on a deep-navy squircle, keeping the white lenses.
-- logo-03 — Emperor: pink and periwinkle dots around a dark emperor-penguin head with gold ear patches, happy closed eyes and a white chin on a near-black plum squircle, keeping the white lenses.

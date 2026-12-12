@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="512" height="512" role="img" aria-labelledby="title">
-  <title id="title">Distroboxd — Tux</title>
+  <title id="title">distroboxd</title>
   <path fill="#202830" d="M512 64
     C698 64 802.2 89.2 868.5 155.5
     S960 326 960 512

@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" role="img" aria-labelledby="db07-title db07-desc">
-  <title id="db07-title">Distroboxd — D for Distro</title>
-  <desc id="db07-desc">Three overlapping blue and mint discs form a capital D around a midnight command prompt.</desc>
-  <path fill="#3154d9" d="M8 20q0-10 10-10h48a54 54 0 0 1 0 108H18q-10 0-10-10Z"/>
-  <circle cx="66" cy="64" r="54" fill="#12a1f4"/>
-  <circle cx="57" cy="64" r="45" fill="#26dede"/>
-  <circle cx="48" cy="64" r="36" fill="#70ffbd"/>
-  <path stroke="#101b3c" stroke-linecap="round" stroke-linejoin="round" stroke-width="9" fill="none" d="m32 50 15 14-15 14m21 0h16"/>
-</svg>
