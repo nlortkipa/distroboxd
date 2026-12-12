@@ -1,17 +1,39 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 
 import Home from "./page";
 
 afterEach(cleanup);
 
-it("renders the heading and lists the API endpoints", () => {
+it("introduces the distro diary and connects both account actions", () => {
   render(<Home />);
 
   expect(
-    screen.getByRole("heading", { level: 1, name: "distroboxd" }),
+    screen.getByRole("heading", {
+      level: 1,
+      name: /Your Linux journey, logged/,
+    }),
   ).toBeDefined();
-  expect(screen.getByText("/api/health")).toBeDefined();
-  expect(screen.getByText("/api/greet")).toBeDefined();
+  const nav = within(screen.getByRole("navigation"));
+  expect(nav.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe(
+    "/login",
+  );
+  expect(
+    nav.getByRole("link", { name: "Create account" }).getAttribute("href"),
+  ).toBe("/create-account");
+  expect(
+    screen.getByRole("link", { name: "Start logging" }).getAttribute("href"),
+  ).toBe("/create-account");
+  expect(
+    screen.getByRole("link", { name: "distroboxd home" }).getAttribute("href"),
+  ).toBe("/");
+});
+
+it("keeps the project link available in the footer on small screens", () => {
+  render(<Home />);
+  const footer = within(screen.getByRole("contentinfo"));
+  expect(
+    footer.getByRole("link", { name: "GitHub" }).getAttribute("href"),
+  ).toBe("https://github.com/nlortkipa/distroboxd");
 });

@@ -1,0 +1,182 @@
+.section {
+  padding-top: 1.75rem;
+}
+
+.control {
+  display: grid;
+  place-items: center;
+  width: 2.375rem;
+  height: 2.375rem;
+  border: 1px solid #ffffff29;
+  border-radius: 50%;
+  background: #ffffff08;
+  font-size: 1.25rem;
+  transition: background-color 150ms;
+}
+
+.control:hover {
+  background: #ffffff1f;
+}
+
+.list {
+  --columns: 6;
+  --gap: clamp(0.875rem, 1.35vw, 1.25rem);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% + var(--gap)) / var(--columns) - var(--gap));
+  gap: var(--gap);
+  padding-block: 0.5rem;
+  margin-top: 0.875rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.list li {
+  scroll-snap-align: start;
+}
+
+.poster,
+.thumbnail {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: var(--color-surface);
+  border-radius: 0.875rem;
+}
+
+.poster::after,
+.thumbnail::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid #ffffff26;
+}
+
+.poster:focus-visible {
+  outline: none;
+}
+
+.poster:focus-visible::after {
+  border: 3px solid white;
+}
+
+.poster:hover::after {
+  border-color: #ffffff96;
+}
+
+.cover {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+}
+
+/* The 5 × 2 sheet has a slight overscan to hide seams at fractional widths. */
+.scene {
+  position: absolute;
+  inset: -2px;
+  background: url("../assets/distro-covers.avif") no-repeat;
+  background-size: 500% 200%;
+}
+
+.cover svg {
+  position: relative;
+  bottom: 23%;
+  width: 32%;
+  height: auto;
+  color: white;
+  filter: drop-shadow(0 3px 8px #0003);
+}
+
+.title {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 3.5rem 0.5rem 1rem;
+  background: linear-gradient(transparent, #070816ed);
+  color: white;
+  font-weight: 700;
+  font-size: clamp(1rem, 1.35vw, 1.25rem);
+  letter-spacing: -0.025em;
+}
+
+.details {
+  margin: auto;
+  width: min(92%, 38rem);
+  max-height: 90dvh;
+  border-radius: 1.5rem;
+  background: var(--color-surface);
+  color: inherit;
+  padding: 2rem;
+  border: 1px solid #ffffff20;
+}
+
+.details[open] {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  align-items: center;
+  gap: 2rem;
+}
+
+.details::backdrop {
+  background: #03040ecc;
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .list {
+    scroll-behavior: smooth;
+  }
+
+  .scene {
+    transition: transform 260ms ease;
+  }
+
+  .poster:hover .scene {
+    transform: scale(1.045);
+  }
+}
+
+@media (max-width: 68rem) {
+  .list {
+    --columns: 5;
+  }
+}
+
+@media (max-width: 54rem) {
+  .list {
+    --columns: 4;
+  }
+}
+
+@media (max-width: 43rem) {
+  .list {
+    --columns: 3;
+  }
+}
+
+@media (max-width: 36rem) {
+  .section {
+    padding-top: 1.25rem;
+  }
+
+  .list {
+    --columns: 2.3;
+    margin-top: 0.625rem;
+  }
+
+  .details[open] {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    gap: 1.25rem;
+    padding: 1.5rem;
+  }
+
+  .thumbnail {
+    width: 7rem;
+  }
+}

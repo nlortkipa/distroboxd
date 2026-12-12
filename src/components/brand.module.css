@@ -1,0 +1,14 @@
+/* Only show the three circles of the app icon on the site's dark background. */
+.mark {
+  width: 2.22em;
+  height: 0.83em;
+  background: url("../../design/logo/logo.svg") center 49.7% / 135.5% auto
+    no-repeat;
+  mask:
+    radial-gradient(circle closest-side, black 97%, transparent 100%) left /
+      37.4% 100% no-repeat,
+    radial-gradient(circle closest-side, black 97%, transparent 100%) center /
+      37.4% 100% no-repeat,
+    radial-gradient(circle closest-side, black 97%, transparent 100%) right /
+      37.4% 100% no-repeat;
+}

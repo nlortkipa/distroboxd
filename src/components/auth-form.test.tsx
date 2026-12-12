@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+import { Activity } from "react";
+import { renderToString } from "react-dom/server";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it } from "vitest";
+
+import { AuthForm } from "./auth-form";
+
+afterEach(cleanup);
+
+it("prevents native form submission before the page is interactive", () => {
+  const root = document.createElement("div");
+  root.innerHTML = renderToString(<AuthForm mode="signup" />);
+  expect(root.querySelector("fieldset")?.disabled).toBe(true);
+});
+
+it("resets a revealed password and validation when Next hides a cached route", async () => {
+  const user = userEvent.setup();
+  const view = (visible: boolean) => (
+    <Activity mode={visible ? "visible" : "hidden"}>
+      <AuthForm mode="login" />
+    </Activity>
+  );
+  const { rerender } = render(view(true));
+  const password = screen.getByLabelText<HTMLInputElement>("Password");
+  await user.type(password, "sample-pass");
+  await user.click(screen.getByRole("button", { name: "Show password" }));
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+  expect(screen.getByRole("alert")).toBeDefined();
+  rerender(view(false));
+  expect(password.value).toBe("");
+  rerender(view(true));
+  expect(screen.getByLabelText<HTMLInputElement>("Password").type).toBe(
+    "password",
+  );
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("also clears credentials when the browser hides the document", async () => {
+  const user = userEvent.setup();
+  render(<AuthForm mode="signup" />);
+  const password = screen.getByLabelText<HTMLInputElement>("Password");
+  await user.type(password, "sample-pass");
+  await user.click(screen.getByRole("button", { name: "Show password" }));
+  fireEvent(window, new Event("pagehide"));
+  expect(password.value).toBe("");
+  expect(password.type).toBe("password");
+});
+
+it("keeps labels linked to their own inputs across cached forms", () => {
+  render(
+    <>
+      <AuthForm mode="signup" />
+      <AuthForm mode="login" />
+    </>,
+  );
+  const passwords = screen.getAllByLabelText("Password");
+  expect(passwords).toHaveLength(2);
+  expect(passwords[0].id).not.toBe(passwords[1].id);
+});

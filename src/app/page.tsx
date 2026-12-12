@@ -1,50 +1,80 @@
-import { GreetingForm } from "@/components/greeting-form";
+import Image from "next/image";
+import Link from "next/link";
+import { LuArrowRight, LuArrowUpRight } from "react-icons/lu";
+import { SiGithub } from "react-icons/si";
 
-const endpoints = [
-  { method: "GET", path: "/api/health", description: "Liveness check" },
-  { method: "POST", path: "/api/greet", description: "Returns a greeting" },
-];
+import valley from "@/assets/valley.avif";
+import { Brand } from "@/components/brand";
+import { DistroShelf } from "@/components/distro-shelf";
+import styles from "./page.module.css";
+
+const repository = "https://github.com/nlortkipa/distroboxd";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-12 px-4 py-16 sm:px-6 sm:py-24">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-4xl font-semibold tracking-tight">distroboxd</h1>
-        <p className="text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-          A starter Next.js app with a front-end and API routes. It exists so
-          contributors can check that lint, tests, CI and Vercel previews work
-          from end to end.
-        </p>
+    <>
+      <header className={`${styles.wrap} ${styles.header}`}>
+        <Brand compact />
+        <nav aria-label="Main" className={styles.nav}>
+          <a
+            className={styles.source}
+            href={repository}
+            aria-label="distroboxd on GitHub"
+          >
+            <SiGithub size={21} aria-hidden="true" />
+          </a>
+          <Link href="/login" className="py-2 hover:text-lavender">
+            Log in
+          </Link>
+          <Link href="/create-account" className="primary-action">
+            Create account
+          </Link>
+        </nav>
       </header>
-
-      <section aria-labelledby="try-it" className="flex flex-col gap-4">
-        <h2 id="try-it" className="text-xl font-semibold">
-          Try the API
-        </h2>
-        <GreetingForm />
-      </section>
-
-      <section aria-labelledby="endpoints" className="flex flex-col gap-4">
-        <h2 id="endpoints" className="text-xl font-semibold">
-          Endpoints
-        </h2>
-        <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-          {endpoints.map((endpoint) => (
-            <li
-              key={endpoint.path}
-              className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3"
+      <main>
+        <section aria-labelledby="headline" className={styles.hero}>
+          <div className={styles.landscape}>
+            <Image
+              src={valley}
+              alt=""
+              fill
+              unoptimized
+              preload
+              fetchPriority="high"
+            />
+          </div>
+          <div className={styles.wrap}>
+            <h1 id="headline" className={styles.headline}>
+              Your Linux <br />
+              journey, logged.
+            </h1>
+            <p className={styles.pitch}>
+              Track the distros you’ve tried, rate and review them, and discover
+              your next daily driver.
+            </p>
+            <Link
+              href="/create-account"
+              className={`primary-action ${styles.start}`}
             >
-              <span className="w-12 font-mono text-xs font-semibold text-zinc-500">
-                {endpoint.method}
-              </span>
-              <code className="font-mono text-sm">{endpoint.path}</code>
-              <span className="text-sm text-zinc-600 dark:text-zinc-400">
-                {endpoint.description}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </main>
+              Start logging <LuArrowRight aria-hidden="true" size={20} />
+            </Link>
+          </div>
+        </section>
+        <div className={styles.wrap}>
+          <DistroShelf />
+        </div>
+      </main>
+      <footer className={`${styles.wrap} ${styles.footer}`}>
+        <span>© 2026 distroboxd</span>
+        <a
+          href={repository}
+          className="inline-flex items-center gap-2 py-3 hover:text-white"
+        >
+          <SiGithub aria-hidden="true" size={18} />
+          GitHub
+          <LuArrowUpRight aria-hidden="true" size={16} />
+        </a>
+      </footer>
+    </>
   );
 }
