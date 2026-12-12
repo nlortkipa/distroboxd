@@ -1,5 +1,6 @@
-// Posts an AI code review on a pull request as a single comment that is
-// updated on every push. The PR's code is never checked out or run: the diff
+// Posts an AI code review on a pull request as a single comment. Runs only
+// when the "AI review (manual)" workflow is started; re-running it updates
+// the same comment. The PR's code is never checked out or run: the diff
 // is fetched from the API and sent to the model as text.
 import {
   aiConfigFromEnv,
