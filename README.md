@@ -15,6 +15,8 @@
 | Framework       | Next.js 16 (App Router), React 19, TypeScript                             |
 | Styling         | Tailwind CSS 4                                                            |
 | Back-end        | Next.js Route Handlers in `src/app/api/` (Vercel Functions in production) |
+| Database        | Postgres with Drizzle ORM: Neon in production, embedded PGlite locally    |
+| Email           | Resend (free plan) for verification codes                                 |
 | Tests           | Vitest and React Testing Library                                          |
 | Lint and format | ESLint, Prettier                                                          |
 | Package manager | pnpm (version pinned in `package.json`)                                   |
@@ -32,6 +34,21 @@ pnpm dev
 ```
 
 Open <http://localhost:3000>. The API is at <http://localhost:3000/api/health>.
+
+That's the whole setup: no database server, Docker or `.env` file. Without `DATABASE_URL`, the app runs [PGlite](https://pglite.dev), a real Postgres compiled to WebAssembly, inside the dev server. It applies the migrations in `drizzle/` on start and keeps its data in `.pglite/` (git-ignored); delete that folder to start from an empty database. Without `RESEND_API_KEY`, sign-up codes are printed in the terminal running `pnpm dev` instead of being emailed.
+
+### Environment variables
+
+All optional locally. Set them in Vercel for production.
+
+| Variable                | Used for                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`          | Neon Postgres connection string. Unset: local PGlite. Required on Vercel                                           |
+| `DATABASE_URL_UNPOOLED` | Direct (unpooled) connection that `pnpm db:migrate` prefers when set                                               |
+| `RESEND_API_KEY`        | Sends verification emails through [Resend](https://resend.com). Unset: codes go to the console. Required on Vercel |
+| `EMAIL_FROM`            | Sender address. Defaults to `distroboxd <onboarding@resend.dev>`                                                   |
+
+Resend's free plan needs no domain: the `onboarding@resend.dev` sender works right away, but only delivers to the email address of the Resend account that owns the key. To email any address, verify a domain in Resend and set `EMAIL_FROM` to an address on it.
 
 ## Test it
 
@@ -53,6 +70,8 @@ Individual commands:
 | `pnpm typecheck`    | Generate Next.js route types, then run `tsc` |
 | `pnpm format`       | Format every file with Prettier              |
 | `pnpm format:check` | Check formatting without changing files      |
+| `pnpm db:generate`  | Write a SQL migration for schema changes     |
+| `pnpm db:migrate`   | Apply migrations to `DATABASE_URL`           |
 
 ## API
 
@@ -66,14 +85,42 @@ curl -X POST http://localhost:3000/api/greet \
   -H 'content-type: application/json' -d '{"name":"Ada"}'
 ```
 
+### Accounts
+
+All take and return JSON (`content-type: application/json` is required). Errors are `4xx {"error": string, "field"?: string, "reason"?: string}`; `field` names the form field the error belongs to.
+
+| Method | Path                     | Body                                | Success                                     |
+| ------ | ------------------------ | ----------------------------------- | ------------------------------------------- |
+| POST   | `/api/auth/signup`       | `{"username", "email", "password"}` | `201 {"email"}`, and a 6-digit code is sent |
+| POST   | `/api/auth/verify-email` | `{"email", "code"}`                 | `200 {"username"}` with a session cookie    |
+| POST   | `/api/auth/resend-code`  | `{"email"}`                         | `200 {}`, and a new code is sent            |
+| POST   | `/api/auth/login`        | `{"identifier", "password"}`        | `200 {"username"}` with a session cookie    |
+| POST   | `/api/auth/logout`       | `{}`                                | `204`, session ended and cookie cleared     |
+
+`identifier` is a username or an email. Login returns `403` with `"reason": "unverified"` and the account's `email` when the email isn't verified yet.
+
+How accounts work:
+
+- Passwords are hashed with Argon2id (Node's built-in `crypto.argon2`). Plain passwords are never stored or logged.
+- An account can't log in until its email is verified. Codes expire after 10 minutes, are single-use, and only the newest one works. Five wrong guesses lock a code.
+- Each email address gets at most one code a minute and five an hour. Each username or email gets 10 login attempts per 15 minutes.
+- An unverified account holds its username for 24 hours. Signing up again with the same unverified email updates that account.
+- Sessions last 30 days. The cookie holds a random token; the database stores only its SHA-256 hash.
+
+## Database
+
+The schema is in [`src/lib/db/schema.ts`](src/lib/db/schema.ts) and the SQL migrations in [`drizzle/`](drizzle). To change the schema, edit `schema.ts`, run `pnpm db:generate`, and commit the new migration with your change. The dev server applies it on its next start, and production applies it before the next deploy builds.
+
 ## Deploying
 
 Production: **<https://distroboxd.vercel.app>**, from the `distroboxd` project in the HC team on Vercel.
 
-- Every push to `main` (including merged PRs) builds and deploys to production automatically.
+- Every push to `main` (including merged PRs) builds and deploys to production automatically. The build command in [`vercel.json`](vercel.json) runs `pnpm db:migrate` before `pnpm build`, so pending migrations reach the database before the new code does.
 - Pull requests and other branches **never** deploy: [`vercel.json`](vercel.json) turns Git deployments off for every branch except `main`. Check PRs locally with `pnpm build && pnpm start`.
 
 Vercel project settings: framework preset Next.js, Node.js 24.x, production branch `main`, and PR and commit comments turned off.
+
+The database is the `distroboxd-db` Neon resource (free plan, `iad1`), installed from the Vercel Marketplace and connected to the Production environment, which gives the project `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. `RESEND_API_KEY` comes from the Resend integration in the same way.
 
 ## Contributing
 

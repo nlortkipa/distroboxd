@@ -2,6 +2,7 @@ export type AuthField = "username" | "email" | "identifier" | "password";
 
 export const usernameHint = "3–24 letters, numbers, underscores or hyphens";
 export const minimumPasswordLength = 8;
+export const maximumPasswordLength = 256;
 
 function usernameError(value: string) {
   if (!value) return "Enter a username.";
@@ -45,8 +46,12 @@ export function validateAuthField(field: AuthField, value: string) {
     case "password":
       if (!trimmed) return "Enter your password.";
       // Count Unicode code points without removing spaces from a passphrase.
-      if (Array.from(value).length < minimumPasswordLength) {
+      const length = Array.from(value).length;
+      if (length < minimumPasswordLength) {
         return `Use at least ${minimumPasswordLength} characters.`;
+      }
+      if (length > maximumPasswordLength) {
+        return `Use at most ${maximumPasswordLength} characters.`;
       }
   }
 }

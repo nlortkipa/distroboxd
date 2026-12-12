@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useId,
   useLayoutEffect,
@@ -25,22 +26,30 @@ import {
   usernameHint,
   validateAuthField,
 } from "@/lib/auth-validation";
+import { postJson } from "@/lib/post-json";
 import styles from "./auth-form.module.css";
 
 const forms = {
   signup: {
     fields: ["username", "email", "password"],
     submit: "Create account",
-    notice: "Sign-ups aren’t open yet. No account was created.",
+    pending: "Creating account…",
+    endpoint: "/api/auth/signup",
+    notice: undefined,
   },
   login: {
     fields: ["identifier", "password"],
     submit: "Log in",
-    notice: "Login isn’t available yet. Your details stayed on this device.",
+    pending: "Logging in…",
+    endpoint: "/api/auth/login",
+    notice: undefined,
   },
   reset: {
     fields: ["email"],
     submit: "Send reset code",
+    pending: undefined,
+    endpoint: undefined,
+    // Password reset isn't built yet: the form only validates the email.
     notice: "Password resets aren’t available yet. No email was sent.",
   },
 } as const;
@@ -171,13 +180,19 @@ function Field({
   );
 }
 
-// Keep the form inert until React can intercept submission. There is no server endpoint yet.
+const verifyEmailPath = (email: string) =>
+  `/verify-email?email=${encodeURIComponent(email)}`;
+
+// Keep the form inert until React can intercept submission and send it as JSON.
 const subscribe = () => () => {};
 
 export function AuthForm({ mode }: { mode: Mode }) {
-  const { fields, submit, notice } = forms[mode];
+  const { fields, submit, pending, endpoint, notice } = forms[mode];
+  const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState<string>();
+  const [submitting, setSubmitting] = useState(false);
   const [showNotice, setShowNotice] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const interactive = useSyncExternalStore(
@@ -192,6 +207,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
     function clearForm() {
       form?.reset();
       setErrors({});
+      setFormError(undefined);
+      setSubmitting(false);
       setShowPassword(false);
       setShowNotice(false);
     }
@@ -202,25 +219,56 @@ export function AuthForm({ mode }: { mode: Mode }) {
     };
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function focusField(form: HTMLFormElement, name: AuthField) {
+    form.querySelector<HTMLInputElement>(`[name="${name}"]`)?.focus();
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     const form = event.currentTarget;
-    const values = new FormData(form);
+    const data = new FormData(form);
+    const values: Partial<Record<AuthField, string>> = {};
     const next: Errors = {};
     for (const name of fields) {
-      const error = validateAuthField(name, String(values.get(name) ?? ""));
+      values[name] = String(data.get(name) ?? "");
+      const error = validateAuthField(name, values[name]);
       if (error) next[name] = error;
     }
     setErrors(next);
+    setFormError(undefined);
     const first = fields.find((name) => next[name]);
-    setShowNotice(!first);
-    if (first) {
-      form.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
+    if (first) return focusField(form, first);
+    if (!endpoint) return setShowNotice(true);
+
+    setSubmitting(true);
+    const result = await postJson(endpoint, values);
+    if (result.ok) {
+      // Keep the button disabled while the next page loads.
+      if (mode === "signup") {
+        router.push(verifyEmailPath(String(result.data.email)));
+      } else {
+        router.push("/");
+        router.refresh();
+      }
+      return;
+    }
+    setSubmitting(false);
+    if (result.reason === "unverified" && result.email) {
+      return router.push(verifyEmailPath(result.email));
+    }
+    const field = fields.find((name) => name === result.field);
+    if (field) {
+      setErrors({ [field]: result.error });
+      focusField(form, field);
+    } else {
+      setFormError(result.error);
     }
   }
 
   function handleEdit(name: AuthField, value: string) {
     setShowNotice(false);
+    setFormError(undefined);
     if (errors[name]) {
       setErrors({ ...errors, [name]: validateAuthField(name, value) });
     }
@@ -247,8 +295,26 @@ export function AuthForm({ mode }: { mode: Mode }) {
             onToggle={() => setShowPassword(!showPassword)}
           />
         ))}
-        <button type="submit" className="primary-action mt-2 text-base">
-          {submit} <LuArrowRight aria-hidden="true" size={19} />
+        {formError && (
+          <p
+            role="alert"
+            className="flex items-start gap-1.5 text-sm text-error"
+          >
+            <LuCircleAlert
+              aria-hidden="true"
+              size={16}
+              className="mt-0.5 shrink-0"
+            />
+            {formError}
+          </p>
+        )}
+        <button
+          type="submit"
+          aria-disabled={submitting}
+          className="primary-action mt-2 text-base"
+        >
+          {submitting ? pending : submit}{" "}
+          <LuArrowRight aria-hidden="true" size={19} />
         </button>
       </fieldset>
       {showNotice && (

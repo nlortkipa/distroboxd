@@ -3,11 +3,17 @@ import { Activity } from "react";
 import { renderToString } from "react-dom/server";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
+import { resetNavigation } from "@/test/navigation";
 import { AuthForm } from "./auth-form";
 
-afterEach(cleanup);
+vi.mock("next/navigation", () => import("@/test/navigation"));
+
+afterEach(() => {
+  cleanup();
+  resetNavigation();
+});
 
 it("prevents native form submission before the page is interactive", () => {
   const root = document.createElement("div");

@@ -28,6 +28,7 @@ Run all commands from the repository root.
 | Lint                   | `pnpm lint`                          |
 | Typecheck              | `pnpm typecheck`                     |
 | Format all files       | `pnpm format`                        |
+| New migration          | `pnpm db:generate`                   |
 
 `pnpm check` runs, in order: `format:check`, `lint`, `typecheck`, `test`. CI also runs `pnpm build`.
 
@@ -42,6 +43,10 @@ src/
     api/<name>/route.ts   API endpoints (Route Handlers), one folder per endpoint
   components/             React components; add "use client" only when needed
   lib/                    Framework-free logic shared by routes and components
+    auth/                 Accounts, codes, passwords and sessions
+    db/                   Drizzle schema and connection (Neon, or PGlite locally)
+  test/                   Test helpers (mock router, request builders)
+drizzle/                  Generated SQL migrations; never edit by hand
 .github/
   workflows/              CI, PR checks, labeling, manual AI review
   scripts/                Node scripts the workflows run (no dependencies)
@@ -65,7 +70,8 @@ Tests live next to the file they test: `src/lib/greeting.ts` → `src/lib/greeti
 7. **Don't commit secrets** or `.env*` files. Read configuration from `process.env` and document new variables in the README.
 8. **Formatting is Prettier's job.** Run `pnpm format`; don't argue with it.
 9. **Workflows using `pull_request_target`** (`ai-label.yml`, `pr-size.yml`) run with write access, so they must never check out or execute code from the PR. Scripts in `.github/scripts/` must stay dependency-free (Node built-ins only) so workflows can run them without `pnpm install`; only their `*.test.mjs` files may import `vitest`.
-10. Keep changes focused on the task. Don't reformat or refactor unrelated code.
+10. **Database:** `pnpm dev` and tests need no setup; they use PGlite (`.pglite/` locally, in-memory in tests). Change tables in `src/lib/db/schema.ts`, then run `pnpm db:generate` and commit the migration. Neon's HTTP driver has no interactive transactions, so don't use `db.transaction`; make each write a single atomic statement. Tests that touch the database call `resetDb()` from `src/lib/db/test-utils.ts` in `beforeEach` and mock `@/lib/email`.
+11. Keep changes focused on the task. Don't reformat or refactor unrelated code.
 
 ## Git and pull requests
 

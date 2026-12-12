@@ -1,0 +1,332 @@
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { type Database, schema } from "@/lib/db";
+import { resetDb } from "@/lib/db/test-utils";
+import { sendVerificationEmail } from "@/lib/email";
+import {
+  createAccount,
+  logIn,
+  resendCode,
+  sendCode,
+  verifyEmail,
+} from "./accounts";
+import { findSessionUser } from "./session";
+
+vi.mock("@/lib/email", () => ({ sendVerificationEmail: vi.fn() }));
+const sendEmail = vi.mocked(sendVerificationEmail);
+
+const minute = 60_000;
+const start = new Date("2026-12-01T12:00:00Z");
+const later = (ms: number) => new Date(start.getTime() + ms);
+const tux = {
+  username: "Tux",
+  email: "Tux@Example.org",
+  password: "penguins!",
+};
+
+/** The code from the most recent email. */
+const lastCode = () => sendEmail.mock.lastCall?.[1] ?? "";
+const wrong = (code: string) =>
+  String((Number(code) + 1) % 1_000_000).padStart(6, "0");
+
+let db: Database;
+beforeEach(async () => {
+  db = await resetDb();
+  sendEmail.mockReset();
+});
+
+async function signUp(input = tux, now = start) {
+  const result = await createAccount(db, input, now);
+  expect(result).toEqual({ ok: true, email: input.email.toLowerCase() });
+  return lastCode();
+}
+
+describe("createAccount", () => {
+  it("stores an unverified user with a hashed password and emails a code", async () => {
+    const code = await signUp();
+    expect(sendEmail).toHaveBeenCalledWith("tux@example.org", code);
+
+    const [user] = await db.select().from(schema.users);
+    expect(user).toMatchObject({
+      username: "Tux",
+      email: "tux@example.org",
+      emailVerifiedAt: null,
+    });
+    expect(user.passwordHash).toMatch(/^\$argon2id\$/);
+
+    const [stored] = await db.select().from(schema.verificationCodes);
+    expect(stored.codeHash).not.toContain(code);
+    expect(stored.expiresAt).toEqual(later(10 * minute));
+  });
+
+  it("rejects invalid fields", async () => {
+    expect(
+      await createAccount(db, { ...tux, username: "a b" }, start),
+    ).toMatchObject({ status: 400, field: "username" });
+    expect(
+      await createAccount(db, { ...tux, password: 3 }, start),
+    ).toMatchObject({ status: 400, field: "password" });
+  });
+
+  it("reports a username or email that a verified account uses", async () => {
+    await verifyEmail(db, { email: tux.email, code: await signUp() }, start);
+
+    expect(
+      await createAccount(
+        db,
+        { ...tux, username: "TUX", email: "other@example.org" },
+        start,
+      ),
+    ).toMatchObject({
+      status: 409,
+      field: "username",
+      error: "That username is taken.",
+    });
+    expect(
+      await createAccount(db, { ...tux, username: "tux2" }, start),
+    ).toMatchObject({
+      status: 409,
+      field: "email",
+      error: "An account with this email already exists.",
+    });
+  });
+
+  it("lets an unverified sign-up be repeated, keeping the recent code valid", async () => {
+    const code = await signUp();
+    await signUp({ ...tux, username: "tux_renamed" }, later(10_000));
+    // The second sign-up came within the resend cooldown, so no new email.
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    const users = await db.select().from(schema.users);
+    expect(users.map((user) => user.username)).toEqual(["tux_renamed"]);
+    expect(
+      await verifyEmail(db, { email: tux.email, code }, later(20_000)),
+    ).toMatchObject({ ok: true, username: "tux_renamed" });
+  });
+
+  it("holds an unverified username for a day", async () => {
+    await signUp();
+    const other = { ...tux, email: "other@example.org" };
+    expect(await createAccount(db, other, later(60 * minute))).toMatchObject({
+      status: 409,
+      field: "username",
+    });
+    await signUp(other, later(25 * 60 * minute));
+    const users = await db.select().from(schema.users);
+    expect(users.map((user) => user.email)).toEqual(["other@example.org"]);
+  });
+
+  it("doesn't keep a code when the email can't be sent", async () => {
+    sendEmail.mockRejectedValueOnce(new Error("down"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect(await createAccount(db, tux, start)).toMatchObject({
+      status: 502,
+      reason: "email-failed",
+    });
+    expect(await db.select().from(schema.verificationCodes)).toEqual([]);
+  });
+});
+
+describe("verifyEmail", () => {
+  it("verifies the account and starts a session with the right code", async () => {
+    const code = await signUp();
+    const result = await verifyEmail(
+      db,
+      { email: "tux@example.org", code },
+      later(9 * minute),
+    );
+    expect(result).toMatchObject({ ok: true, username: "Tux" });
+    if (!result.ok) return;
+
+    const [user] = await db.select().from(schema.users);
+    expect(user.emailVerifiedAt).toEqual(later(9 * minute));
+    expect(await findSessionUser(db, result.token, later(10 * minute))).toEqual(
+      { id: user.id, username: "Tux" },
+    );
+  });
+
+  it("accepts each code only once", async () => {
+    const code = await signUp();
+    await verifyEmail(db, { email: tux.email, code }, start);
+    expect(
+      await verifyEmail(db, { email: tux.email, code }, start),
+    ).toMatchObject({ status: 409, reason: "verified" });
+  });
+
+  it("rejects an expired code", async () => {
+    const code = await signUp();
+    expect(
+      await verifyEmail(db, { email: tux.email, code }, later(10 * minute)),
+    ).toMatchObject({ status: 400, field: "code", reason: "expired" });
+  });
+
+  it("counts wrong codes and locks the code after five", async () => {
+    const code = await signUp();
+    for (let left = 4; left >= 0; left--) {
+      const result = await verifyEmail(
+        db,
+        { email: tux.email, code: wrong(code) },
+        start,
+      );
+      expect(result).toMatchObject({ status: 400, reason: "wrong-code" });
+      if (!result.ok && left > 0) expect(result.error).toContain(`${left}`);
+    }
+    // Even the right code no longer works.
+    expect(
+      await verifyEmail(db, { email: tux.email, code }, start),
+    ).toMatchObject({ status: 429, field: "code" });
+  });
+
+  it("can't be raced past the attempt limit", async () => {
+    const code = await signUp();
+    const guesses = Array.from({ length: 20 }, (_, i) =>
+      verifyEmail(
+        db,
+        { email: tux.email, code: String(i).padStart(6, "0") },
+        start,
+      ),
+    );
+    await Promise.all(guesses);
+    const [stored] = await db.select().from(schema.verificationCodes);
+    expect(stored.attempts).toBe(5);
+    if (Number(code) >= 20) {
+      expect(
+        await verifyEmail(db, { email: tux.email, code }, start),
+      ).toMatchObject({ status: 429 });
+    }
+  });
+
+  it("only accepts the newest code after a resend", async () => {
+    const first = await signUp();
+    expect(await resendCode(db, { email: tux.email }, later(minute))).toEqual({
+      ok: true,
+    });
+    const second = lastCode();
+    if (first !== second) {
+      expect(
+        await verifyEmail(db, { email: tux.email, code: first }, later(minute)),
+      ).toMatchObject({ ok: false });
+    }
+    expect(
+      await verifyEmail(db, { email: tux.email, code: second }, later(minute)),
+    ).toMatchObject({ ok: true });
+  });
+
+  it("rejects malformed codes and unknown emails", async () => {
+    expect(
+      await verifyEmail(db, { email: tux.email, code: "12345" }, start),
+    ).toMatchObject({ status: 400, field: "code" });
+    expect(
+      await verifyEmail(db, { email: "nobody@example.org", code: "123456" }),
+    ).toMatchObject({ status: 404 });
+  });
+});
+
+describe("sendCode limits", () => {
+  it("allows one code a minute and five an hour per email", async () => {
+    await signUp();
+    const [user] = await db.select().from(schema.users);
+    expect(await sendCode(db, user, later(30_000))).toMatchObject({
+      status: 429,
+      reason: "cooldown",
+      retryAfter: 30,
+    });
+    for (let i = 1; i <= 4; i++) {
+      expect(await sendCode(db, user, later(i * minute))).toEqual({ ok: true });
+    }
+    expect(await sendCode(db, user, later(5 * minute))).toMatchObject({
+      status: 429,
+      reason: "rate-limited",
+      error: "Too many codes requested. Try again in 55 minutes.",
+    });
+    expect(await sendCode(db, user, later(61 * minute))).toEqual({ ok: true });
+    expect(sendEmail).toHaveBeenCalledTimes(6);
+  });
+
+  it("applies the limits across repeated sign-ups", async () => {
+    await signUp();
+    await db.delete(schema.users);
+    expect(await createAccount(db, tux, later(minute / 2))).toEqual({
+      ok: true,
+      email: "tux@example.org",
+    });
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("logIn", () => {
+  async function verifiedTux() {
+    const code = await signUp();
+    await verifyEmail(db, { email: tux.email, code }, start);
+  }
+
+  it.each(["Tux", "tux", "TUX@example.org"])(
+    "logs in with %s and the password",
+    async (identifier) => {
+      await verifiedTux();
+      const result = await logIn(
+        db,
+        { identifier, password: tux.password },
+        start,
+      );
+      expect(result).toMatchObject({ ok: true, username: "Tux" });
+    },
+  );
+
+  it("rejects a wrong password or unknown account the same way", async () => {
+    await verifiedTux();
+    const error = {
+      status: 401,
+      error: "Incorrect username, email or password.",
+    };
+    expect(
+      await logIn(db, { identifier: "tux", password: "penguins?" }, start),
+    ).toMatchObject(error);
+    expect(
+      await logIn(db, { identifier: "tuxedo", password: tux.password }, start),
+    ).toMatchObject(error);
+  });
+
+  it("sends unverified accounts to verification", async () => {
+    await signUp();
+    expect(
+      await logIn(db, { identifier: "tux", password: tux.password }, start),
+    ).toMatchObject({
+      status: 403,
+      reason: "unverified",
+      email: "tux@example.org",
+    });
+  });
+
+  it("limits attempts per account", async () => {
+    await verifiedTux();
+    for (let i = 0; i < 10; i++) {
+      await logIn(db, { identifier: "tux", password: "nope-nope" }, start);
+    }
+    expect(
+      await logIn(db, { identifier: "TUX", password: tux.password }, start),
+    ).toMatchObject({ status: 429, reason: "rate-limited" });
+    expect(
+      await logIn(
+        db,
+        { identifier: "tux", password: tux.password },
+        later(15 * minute),
+      ),
+    ).toMatchObject({ ok: true });
+  });
+
+  it("ends sessions when they expire or the user is deleted", async () => {
+    await verifiedTux();
+    const result = await logIn(
+      db,
+      { identifier: "tux", password: tux.password },
+      start,
+    );
+    if (!result.ok) throw new Error(result.error);
+    expect(
+      await findSessionUser(db, result.token, result.expiresAt),
+    ).toBeNull();
+    await db.delete(schema.users).where(eq(schema.users.username, "Tux"));
+    expect(await findSessionUser(db, result.token, start)).toBeNull();
+  });
+});
