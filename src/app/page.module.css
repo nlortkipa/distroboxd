@@ -1,0 +1,231 @@
+.wrap {
+  width: min(84%, 75rem);
+  margin-inline: auto;
+}
+
+.header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 6rem;
+  font-size: 1.625rem;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2.15vw, 2rem);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.nav :global(.primary-action) {
+  padding: 0.625rem 1.15rem;
+  min-height: 2.625rem;
+  border-radius: 0.625rem;
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-height: 2.75rem;
+  color: #e1dff0;
+}
+
+.source::after {
+  content: "";
+  height: 1.25rem;
+  width: 1px;
+  background: #ffffff40;
+}
+
+.source:hover {
+  color: var(--color-lavender);
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(34rem, 42vw, 43rem);
+  margin-top: -6rem;
+  padding-block: 8.5rem 5rem;
+}
+
+.landscape {
+  --nav-shade: linear-gradient(
+    to bottom,
+    #090a12d4,
+    #090a12ad 3.75rem,
+    transparent 8.5rem
+  );
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  max-width: 125rem;
+  margin-inline: auto;
+}
+
+.landscape img {
+  object-fit: cover;
+  object-position: 75% center;
+}
+
+.landscape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, var(--color-ink), transparent 20%),
+    linear-gradient(to right, #090a12e6, #090a12bd 33%, transparent 65%),
+    var(--nav-shade);
+}
+
+.headline {
+  font-size: clamp(3.15rem, 5.45vw, 5.125rem);
+  line-height: 1.045;
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  color: white;
+}
+
+.pitch {
+  max-width: 23.75em;
+  color: #c7c7dc;
+  font-size: clamp(1.125rem, 1.43vw, 1.3125rem);
+  line-height: 1.55;
+  letter-spacing: -0.015em;
+  margin-block: 1.375rem 2rem;
+  text-wrap: pretty;
+}
+
+.start {
+  min-height: 3.375rem;
+  padding-inline: 1.625rem;
+  font-size: 1.0625rem;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #ffffff17;
+  padding-block: 1.375rem;
+  margin-top: clamp(3rem, 5vw, 5rem);
+  font-size: 0.9rem;
+  color: #a0a2b6;
+}
+
+@media (min-width: 125rem) {
+  .landscape {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 15% 85%,
+      transparent
+    );
+  }
+}
+
+@media (max-width: 64rem) {
+  .wrap {
+    width: 90%;
+  }
+
+  .landscape::after {
+    background:
+      linear-gradient(to top, var(--color-ink), transparent 24%),
+      linear-gradient(to right, #090a12f2 8%, #090a12bc 36%, transparent 69%),
+      var(--nav-shade);
+  }
+
+  .pitch {
+    max-width: 46%;
+  }
+}
+
+@media (max-width: 48rem) {
+  .header {
+    height: 4.5rem;
+    font-size: clamp(0.95rem, 4.65vw, 1.4rem);
+  }
+
+  .nav {
+    font-size: 0.875rem;
+  }
+
+  .nav :global(.primary-action) {
+    padding-inline: 0.875rem;
+    min-height: 2.5rem;
+  }
+
+  .source {
+    display: none;
+  }
+
+  .hero {
+    --scene-height: clamp(17rem, 72vw, 25rem);
+    min-height: 0;
+    margin: 0;
+    padding-block: 2rem calc(var(--scene-height) - 1.5rem);
+    text-align: center;
+  }
+
+  .landscape {
+    top: auto;
+    height: var(--scene-height);
+  }
+
+  .landscape img {
+    object-position: 93% center;
+  }
+
+  .landscape::after {
+    background: linear-gradient(
+      to bottom,
+      var(--color-ink),
+      transparent 20% 78%,
+      var(--color-ink)
+    );
+  }
+
+  .headline {
+    font-size: clamp(2.35rem, 11.2vw, 4rem);
+    line-height: 1.06;
+  }
+
+  .pitch {
+    max-width: 24em;
+    margin: 1rem auto 1.5rem;
+    font-size: clamp(1rem, 4vw, 1.125rem);
+    text-wrap: balance;
+  }
+
+  .start {
+    min-height: 3rem;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 25rem) {
+  .nav {
+    gap: 0.875rem;
+    font-size: 0.8125rem;
+  }
+
+  .nav :global(.primary-action) {
+    padding-inline: 0.625rem;
+  }
+}
+
+@media (width < 22rem) {
+  .header {
+    font-size: 1.625rem;
+  }
+}
