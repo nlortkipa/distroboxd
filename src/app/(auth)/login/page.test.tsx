@@ -160,3 +160,34 @@ it("disables Log in with a countdown after too many attempts", async () => {
   expect(button.textContent).toContain("Log in");
   vi.useRealTimers();
 });
+
+function rateLimited(retryAfter = 90) {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  mockFetch(429, {
+    error: "Too many login attempts. Wait a few minutes and try again.",
+    reason: "rate-limited",
+    retryAfter,
+  });
+}
+
+it("only makes the rate-limited username or email wait", async () => {
+  rateLimited();
+  const user = userEvent.setup({ delay: null });
+  render(<LoginPage />);
+  const identifier = screen.getByLabelText("Username or email");
+  await user.type(identifier, "tux");
+  await user.type(screen.getByLabelText("Password"), "penguins!{Enter}");
+  const button = await screen.findByRole<HTMLButtonElement>("button", {
+    name: "Try again in 1:30",
+  });
+
+  await user.clear(identifier);
+  await user.type(identifier, "ada");
+  expect(button.disabled).toBe(false);
+  expect(button.textContent).toContain("Log in");
+
+  await user.clear(identifier);
+  await user.type(identifier, " TUX ");
+  expect(button.disabled).toBe(true);
+  vi.useRealTimers();
+});

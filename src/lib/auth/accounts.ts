@@ -79,6 +79,8 @@ const minutes = (seconds: number) => {
 
 const cooldownKey = (email: string) => `code-cooldown:${email}`;
 const hourlyKey = (email: string) => `code-hourly:${email}`;
+/** Password guesses per username or email, by login or by signing up again. */
+const loginKey = (identifier: string) => `login:${identifier}`;
 
 /**
  * What the verify page needs on load: seconds until a new code can be sent
@@ -229,18 +231,46 @@ export async function createAccount(
   );
   if (sameEmail?.emailVerifiedAt) return emailTaken;
 
+  const staleBefore = new Date(now.getTime() - pendingAccountLifetimeMs);
   const stale = (user: typeof users.$inferSelect) =>
-    !user.emailVerifiedAt &&
-    user.createdAt.getTime() < now.getTime() - pendingAccountLifetimeMs;
-  const deletePending = (id: string) =>
-    db
+    !user.emailVerifiedAt && user.createdAt < staleBefore;
+  // Rechecks staleness in the delete, so an account another request has just
+  // renewed or verified survives. Says whether it was deleted.
+  const deleteStale = async (id: string) => {
+    const deleted = await db
       .delete(users)
-      .where(and(eq(users.id, id), isNull(users.emailVerifiedAt)));
+      .where(
+        and(
+          eq(users.id, id),
+          isNull(users.emailVerifiedAt),
+          lt(users.createdAt, staleBefore),
+        ),
+      )
+      .returning({ id: users.id });
+    return deleted.length > 0;
+  };
 
   let pending = sameEmail;
-  if (pending && stale(pending)) {
-    await deletePending(pending.id);
+  if (pending && stale(pending) && (await deleteStale(pending.id))) {
     pending = undefined;
+  }
+  if (pending) {
+    // Checking it is a password guess, so it shares the login limit for this
+    // email; otherwise sign-up would be a way around that limit.
+    const limit = await consumeRateLimit(
+      db,
+      loginKey(email),
+      maxLoginAttempts,
+      loginWindowMs,
+      now,
+    );
+    if (!limit.allowed) {
+      return fail(
+        429,
+        "Too many attempts with this email. Wait a few minutes and try again.",
+        { reason: "rate-limited", retryAfter: limit.retryAfter },
+      );
+    }
   }
   // Only the person who chose the pending password may sign up again with this
   // email. Otherwise anyone could swap in their own password before the owner
@@ -256,8 +286,9 @@ export async function createAccount(
     );
   }
   if (sameName && sameName.id !== pending?.id) {
-    if (!stale(sameName)) return usernameTaken;
-    await deletePending(sameName.id);
+    if (!stale(sameName) || !(await deleteStale(sameName.id))) {
+      return usernameTaken;
+    }
   }
 
   let userId: string;
@@ -461,7 +492,7 @@ export async function logIn(
 
   const limit = await consumeRateLimit(
     db,
-    `login:${identifier}`,
+    loginKey(identifier),
     maxLoginAttempts,
     loginWindowMs,
     now,

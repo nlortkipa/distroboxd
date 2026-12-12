@@ -181,6 +181,9 @@ function Field({
   );
 }
 
+/** The server limits attempts per username or email, compared like this. */
+const limitKey = (value = "") => value.trim().toLowerCase();
+
 const verifyEmailPath = (email: string) =>
   `/verify-email?email=${encodeURIComponent(email)}`;
 
@@ -189,6 +192,7 @@ const subscribe = () => () => {};
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const { fields, submit, pending, endpoint, notice } = forms[mode];
+  const limitField = mode === "login" ? "identifier" : "email";
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   // Bumped when the form is cleared, so a reply to a form the user has left
@@ -197,8 +201,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
-  // After too many attempts, the server says how long to wait.
-  const [retryIn, setRetryIn] = useCountdown();
+  // After too many attempts, the server says how long to wait. That wait is
+  // for one username or email, so another one can still be tried.
+  const [retryIn, startRetry] = useCountdown();
+  const [limited, setLimited] = useState<string>();
+  const [current, setCurrent] = useState("");
+  const waiting = retryIn > 0 && limited === current;
   const [showNotice, setShowNotice] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const interactive = useSyncExternalStore(
@@ -218,6 +226,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       setSubmitting(false);
       setShowPassword(false);
       setShowNotice(false);
+      setCurrent("");
     }
     window.addEventListener("pagehide", clearForm);
     return () => {
@@ -232,7 +241,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting || retryIn > 0) return;
+    if (submitting || waiting) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const values: Partial<Record<AuthField, string>> = {};
@@ -263,7 +272,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
       return;
     }
     setSubmitting(false);
-    if (result.retryAfter) setRetryIn(result.retryAfter);
+    if (result.retryAfter) {
+      setLimited(limitKey(values[limitField]));
+      startRetry(result.retryAfter);
+    }
     if (result.reason === "unverified" && result.email) {
       return router.push(verifyEmailPath(result.email));
     }
@@ -277,6 +289,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
 
   function handleEdit(name: AuthField, value: string) {
+    if (name === limitField) setCurrent(limitKey(value));
     setShowNotice(false);
     setFormError(undefined);
     if (errors[name]) {
@@ -320,11 +333,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
         )}
         <button
           type="submit"
-          disabled={retryIn > 0}
+          disabled={waiting}
           aria-disabled={submitting}
           className="primary-action mt-2 text-base tabular-nums"
         >
-          {retryIn > 0 ? (
+          {waiting ? (
             `Try again in ${formatCountdown(retryIn)}`
           ) : (
             <>

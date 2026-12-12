@@ -135,6 +135,31 @@ describe("createAccount", () => {
     ).toMatchObject({ ok: true });
   });
 
+  it("limits password guesses against a pending account", async () => {
+    await signUp();
+    const guess = { ...tux, username: "mallory", password: "guess-pw" };
+    for (let i = 0; i < 10; i++) {
+      expect(await createAccount(db, guess, later(i * 1000))).toMatchObject({
+        status: 409,
+        reason: "pending",
+      });
+    }
+    // Even the right password must wait now, as must logging in with it.
+    expect(await createAccount(db, tux, later(10_000))).toMatchObject({
+      status: 429,
+      reason: "rate-limited",
+      retryAfter: 890,
+    });
+    expect(
+      await logIn(
+        db,
+        { identifier: tux.email, password: tux.password },
+        later(11_000),
+      ),
+    ).toMatchObject({ status: 429 });
+    await signUp(tux, later(15 * minute));
+  });
+
   it("frees a pending email after a day", async () => {
     await signUp();
     await signUp(

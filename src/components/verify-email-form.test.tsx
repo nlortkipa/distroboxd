@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { resetNavigation, router, setSearchParams } from "@/test/navigation";
@@ -243,6 +244,80 @@ it("stays locked after a refresh, with a countdown to the next code", async () =
   api({ waits: [60] });
   await user.click(screen.getByRole("button", { name: "Resend code" }));
   await vi.waitFor(() => expect(verify.disabled).toBe(false));
+});
+
+/** A reply that arrives when the test says so. */
+function later(status: number, body: unknown) {
+  let send!: () => void;
+  const reply = new Promise<Response>((resolve) => {
+    send = () =>
+      resolve({
+        ok: status < 300,
+        status,
+        json: async () => body,
+      } as Response);
+  });
+  return { reply, send };
+}
+
+it("ignores a late reply about a code that a resend replaced", async () => {
+  const user = userEvent.setup();
+  const verify = later(400, {
+    error: "That code is incorrect. Request a new code.",
+    field: "code",
+    reason: "code-locked",
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof globalThis.fetch>(async (url, init) => {
+      if (url === "/api/auth/verify-email") return verify.reply;
+      const body = init?.method === "POST" ? {} : { retryAfter: 0 };
+      return { ok: true, status: 200, json: async () => body } as Response;
+    }),
+  );
+  render(<VerifyEmailForm />);
+  const resend = screen.getByRole("button", { name: "Resend code" });
+  await vi.waitFor(() => expect(resend.ariaDisabled).toBe("false"));
+  await user.type(screen.getByLabelText("Verification code"), "123456{Enter}");
+  await user.click(resend);
+  await screen.findByText("New code sent.");
+
+  await act(async () => verify.send());
+  const button = screen.getByRole<HTMLButtonElement>("button", {
+    name: /Verify/,
+  });
+  expect(button.disabled).toBe(false);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("can verify again after a reply arrived while the page was hidden", async () => {
+  const user = userEvent.setup();
+  const verify = later(400, { error: "Wrong", field: "code" });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof globalThis.fetch>(async (url) =>
+      url === "/api/auth/verify-email"
+        ? verify.reply
+        : ({
+            ok: true,
+            status: 200,
+            json: async () => ({ retryAfter: 0 }),
+          } as Response),
+    ),
+  );
+  const page = (mode: "visible" | "hidden") => (
+    <Activity mode={mode}>
+      <VerifyEmailForm />
+    </Activity>
+  );
+  const { rerender } = render(page("visible"));
+  await user.type(screen.getByLabelText("Verification code"), "123456{Enter}");
+  expect(screen.getByRole("button", { name: /Verifying/ })).toBeDefined();
+
+  rerender(page("hidden"));
+  await act(async () => verify.send());
+  rerender(page("visible"));
+  expect(screen.getByRole("button", { name: /Verify email/ })).toBeDefined();
 });
 
 it("explains a link without an email", () => {

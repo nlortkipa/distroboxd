@@ -57,7 +57,7 @@ export function VerifyEmailForm() {
   const [locked, setLocked] = useState(false);
   // Seconds until the server allows another code. This and `locked` are asked
   // for on load, so they're right after a refresh or when arriving from login.
-  const [resendIn, setResendIn] = useCountdown();
+  const [resendIn, startResend] = useCountdown();
   const [waitKnown, setWaitKnown] = useState(false);
   const interactive = useSyncExternalStore(
     subscribe,
@@ -68,10 +68,16 @@ export function VerifyEmailForm() {
   // late reply can't navigate or change what's on screen.
   const generation = useRef(0);
   const input = useRef<HTMLInputElement>(null);
+  // Bumped when a new code is sent, so a late reply about the old code (say,
+  // that it's locked) can't apply to the new one.
+  const codesSent = useRef(0);
   useEffect(() => {
     const current = generation;
     return () => {
       current.current++;
+      // The replies those flags wait for will now be ignored.
+      setSubmitting(false);
+      setResending(false);
     };
   }, []);
 
@@ -80,7 +86,7 @@ export function VerifyEmailForm() {
     let active = true;
     fetchCodeStatus(email).then((status) => {
       if (!active) return;
-      setResendIn(status.retryAfter);
+      startResend(status.retryAfter);
       if (status.locked) {
         setLocked(true);
         setCodeError("Too many wrong attempts. Request a new code.");
@@ -90,7 +96,7 @@ export function VerifyEmailForm() {
     return () => {
       active = false;
     };
-  }, [email, setResendIn]);
+  }, [email, startResend]);
 
   if (!email) {
     return (
@@ -125,6 +131,7 @@ export function VerifyEmailForm() {
     setCodeError(undefined);
     setSubmitting(true);
     const id = generation.current;
+    const sent = codesSent.current;
     const result = await postJson("/api/auth/verify-email", { email, code });
     if (id !== generation.current) return;
     if (result.ok) {
@@ -133,6 +140,8 @@ export function VerifyEmailForm() {
       return;
     }
     setSubmitting(false);
+    // A new code went out meanwhile; this reply was about the old one.
+    if (sent !== codesSent.current) return;
     if (result.reason === "code-locked") setLocked(true);
     showError(result.error, result.field);
   }
@@ -146,6 +155,7 @@ export function VerifyEmailForm() {
     const result = await postJson("/api/auth/resend-code", { email });
     if (id !== generation.current) return;
     if (result.ok) {
+      codesSent.current++;
       // The old code is useless now, so don't leave it in the field.
       if (input.current) input.current.value = "";
       setCodeError(undefined);
@@ -154,7 +164,7 @@ export function VerifyEmailForm() {
       // Usually a minute, but longer once the hourly limit is reached.
       const { retryAfter } = await fetchCodeStatus(email);
       if (id !== generation.current) return;
-      setResendIn(retryAfter);
+      startResend(retryAfter);
       setResending(false);
       return;
     }
@@ -162,7 +172,7 @@ export function VerifyEmailForm() {
     if (result.retryAfter) {
       // Count down until the server allows another. The one-a-minute
       // cooldown needs no message; the hourly limit explains itself.
-      setResendIn(result.retryAfter);
+      startResend(result.retryAfter);
       if (result.reason !== "cooldown") showError(result.error);
     } else {
       showError(result.error);
