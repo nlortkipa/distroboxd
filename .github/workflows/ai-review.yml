@@ -1,0 +1,45 @@
+name: AI review (manual)
+
+# Backup reviewer: CodeRabbit (.coderabbit.yaml) reviews PRs automatically.
+# Run this from Actions -> "AI review (manual)" -> Run workflow to get a
+# second opinion from the Gemini model, or a review when CodeRabbit is
+# unavailable. It posts one comment and updates it on later runs.
+# See CONTRIBUTING.md ("Automation") for the AI_API_KEY secret.
+#
+# It must never check out or run the PR's code: the script reads the diff
+# from the GitHub API and sends it to the model as text.
+on:
+  workflow_dispatch:
+    inputs:
+      number:
+        description: PR number to review
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: ai-review-${{ inputs.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: AI review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node .github/scripts/ai-review.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_NUMBER: ${{ inputs.number }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_MODEL: ${{ vars.AI_REVIEW_MODEL || vars.AI_MODEL }}
