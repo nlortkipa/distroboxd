@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkPrBody, isUiFile, NO_UI_CHANGE_CHECKBOX } from "./pr-body.mjs";
+import { checkPrBody, isUiFile, NO_UI_CHANGE } from "./pr-body.mjs";
 
 describe("isUiFile", () => {
   it.each([
@@ -42,10 +42,12 @@ describe("checkPrBody", () => {
     ).toHaveLength(1);
   });
 
-  it("accepts the ticked no-visible-change box but not the unticked one", () => {
-    expect(checkPrBody(`- [x] ${NO_UI_CHANGE_CHECKBOX}`, uiChange)).toEqual([]);
+  it("accepts a 'No visible UI change' line, but not inside comments", () => {
+    const body = `## Screenshots\n\n${NO_UI_CHANGE}.\n`;
+    expect(checkPrBody(body, uiChange)).toEqual([]);
+    expect(checkPrBody(`<!-- ${NO_UI_CHANGE} -->`, uiChange)).toHaveLength(1);
     expect(
-      checkPrBody(`- [ ] ${NO_UI_CHANGE_CHECKBOX}`, uiChange),
+      checkPrBody(`Mentions ${NO_UI_CHANGE} mid-sentence`, uiChange),
     ).toHaveLength(1);
   });
 });

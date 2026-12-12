@@ -51,7 +51,7 @@ Explain _why_ in the body when it isn't obvious from the summary.
 - **One change per PR.** Split unrelated changes into separate PRs. Smaller PRs get reviewed faster; the size label (`size/XS` to `size/XL`) shows how big yours is.
 - **Description:** follow the template.
   - _What changed and why_, with technical details where they matter. Don't walk through the diff file by file or function by function; reviewers can read the diff.
-  - _Screenshots_ for any UI change: before and after for changed UI, or just screenshots for new UI. A check fails if UI files changed and the description has no images. If UI files changed but nothing visible did, tick the box saying so.
+  - _Screenshots_ for any UI change: before and after for changed UI, or just screenshots for new UI. A check fails if UI files changed and the description has no images. If UI files changed but nothing visible did, write "No visible UI change" on its own line instead.
   - _How it was tested._
 - **Link the issue** with `Closes #123`.
 - **Open a draft PR** if you want early feedback. The AI review waits until it's marked ready.

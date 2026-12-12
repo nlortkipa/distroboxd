@@ -1,7 +1,7 @@
 // Checks a PR description against the pull request template's rules.
 
-export const NO_UI_CHANGE_CHECKBOX =
-  "This PR does not change anything visible in the UI";
+/** Writing this phrase on its own line opts a UI-file change out of screenshots. */
+export const NO_UI_CHANGE = "No visible UI change";
 
 /** Files whose changes can alter what users see. Tests and API routes don't. */
 export function isUiFile(path) {
@@ -25,25 +25,22 @@ export function hasScreenshot(body) {
   );
 }
 
-export function hasNoUiChangeTicked(body) {
+export function hasNoUiChangeNote(body) {
   const text = stripHtmlComments(body ?? "");
+  const phrase = NO_UI_CHANGE.toLowerCase();
   return text
     .split("\n")
-    .some(
-      (line) =>
-        /^\s*[-*]\s*\[[xX]\]/.test(line) &&
-        line.includes(NO_UI_CHANGE_CHECKBOX),
-    );
+    .some((line) => line.trim().replace(/\.$/, "").toLowerCase() === phrase);
 }
 
 /** Returns a list of problems; empty means the description passes. */
 export function checkPrBody(body, changedFiles) {
   const uiFiles = changedFiles.filter(isUiFile);
   if (uiFiles.length === 0) return [];
-  if (hasScreenshot(body) || hasNoUiChangeTicked(body)) return [];
+  if (hasScreenshot(body) || hasNoUiChangeNote(body)) return [];
   return [
     `This PR changes UI files (${uiFiles.slice(0, 5).join(", ")}${uiFiles.length > 5 ? ", …" : ""}) ` +
       "but the description has no screenshots. Add before/after screenshots under " +
-      `"Screenshots", or tick "${NO_UI_CHANGE_CHECKBOX}" if nothing visible changed.`,
+      `"Screenshots", or write "${NO_UI_CHANGE}" there on its own line if nothing visible changed.`,
   ];
 }

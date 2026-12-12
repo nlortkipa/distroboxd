@@ -17,17 +17,14 @@ Required when this PR changes UI (a check fails without them):
 - Changed UI: before and after screenshots.
 - New UI: screenshots of it.
 Drag images into this box to upload them.
-If UI files changed but nothing visible did (for example, a refactor), tick the box below instead.
+If UI files changed but nothing visible did (for example, a refactor),
+replace the table with a line that says: No visible UI change
 -->
 
 | Before | After |
 | ------ | ----- |
 |        |       |
 
-- [ ] This PR does not change anything visible in the UI
-
 ## How it was tested
 
-<!-- Commands you ran, and what you checked by hand. -->
-
-- [ ] `pnpm check` passes
+<!-- Commands you ran (at least `pnpm check`), and what you checked by hand. -->

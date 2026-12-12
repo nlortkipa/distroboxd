@@ -71,7 +71,7 @@ Tests live next to the file they test: `src/lib/greeting.ts` → `src/lib/greeti
 - Commits and PR titles use Conventional Commits: `feat: ...`, `fix: ...`, `docs: ...`, `test: ...`, `refactor: ...`, `chore: ...`, `ci: ...`.
 - Open the PR against `main` and fill in `.github/pull_request_template.md`:
   - **What changed and why**, with technical details where they matter. No file-by-file or function-by-function walkthrough.
-  - **Screenshots** for UI changes: before and after, or just after for new UI. The "PR description" check fails if UI files changed (`src/**/*.{tsx,jsx,css}` except tests, or images in `public/`) and the body has no image. If nothing visible changed, tick the "does not change anything visible" box.
+  - **Screenshots** for UI changes: before and after, or just after for new UI. The "PR description" check fails if UI files changed (`src/**/*.{tsx,jsx,css}` except tests, or images in `public/`) and the body has no image. If nothing visible changed, write `No visible UI change` on its own line under Screenshots. Don't use `- [ ]` checkboxes in PR descriptions.
   - **How it was tested**: the commands you ran and what you checked by hand.
 - Link the issue with `Closes #<number>`.
 - On PRs, CI runs checks, a workflow adds a `size/*` label, and an AI model adds topic labels and a review comment. Address real findings from the AI review; reply in the PR when a finding is wrong.
