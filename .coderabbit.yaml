@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit AI code review, free for public repositories.
+# Reference: https://docs.coderabbit.ai/reference/configuration
+language: en-US
+
+reviews:
+  profile: chill
+
+  # Authors write the PR description from the template; don't rewrite it.
+  high_level_summary: false
+  # Keep the walkthrough comment short. The diff already shows what changed per file.
+  changed_files_summary: false
+  sequence_diagrams: false
+  poem: false
+  in_progress_fortune: false
+
+  # Labels come from .github/labels.json, applied by the "AI labels" workflow.
+  suggested_labels: false
+  auto_apply_labels: false
+  suggested_reviewers: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+
+  path_filters:
+    - "!pnpm-lock.yaml"
+    - "!next-env.d.ts"
+
+  path_instructions:
+    - path: "src/app/api/**/route.ts"
+      instructions: >-
+        Route handlers stay thin. The request body is treated as `unknown` and
+        validated by logic in `src/lib/`. Bad input returns
+        `Response.json({ error }, { status: 4xx })`. Each handler has a
+        colocated `route.test.ts` that calls it with a `Request`.
+    - path: "src/components/**/*.tsx"
+      instructions: >-
+        Check accessibility (labels, roles, focus, keyboard use). `"use client"`
+        belongs only on components that need state, effects or browser APIs.
+    - path: "**/*.test.{ts,tsx}"
+      instructions: >-
+        Component tests need `// @vitest-environment jsdom` as their first line
+        and must call `cleanup()` after each test.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Workflows triggered by `pull_request_target` run with write access, so
+        they must never check out or run code from the PR (no checkout of the
+        PR head ref or SHA, no installing or building PR code). Keep
+        `permissions` minimal.
+    - path: ".github/scripts/**"
+      instructions: >-
+        Workflows run these scripts without `pnpm install`, so they may import
+        only Node.js built-in modules, never npm packages.
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: >-
+        Use Conventional Commits, because the title becomes the squash commit
+        message: `<type>(<optional scope>): <summary>`, lowercase imperative
+        summary, no trailing period. Types: feat, fix, docs, test, refactor,
+        chore, ci. Example: "feat(api): add rate limiting to /api/greet".
+    # The "PR description" workflow already enforces the PR template.
+    description:
+      mode: "off"
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - AGENTS.md
+      - CONTRIBUTING.md
+
+chat:
+  art: false

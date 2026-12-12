@@ -66,7 +66,7 @@ Explain _why_ in the body when it isn't obvious from the summary.
 
 ## Automation
 
-Every PR and issue goes through these GitHub Actions, all on free tiers:
+Every PR and issue goes through these checks and bots, all on free tiers:
 
 | Workflow                                        | Runs on                            | What it does                                                               |
 | ----------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------- |
@@ -74,14 +74,17 @@ Every PR and issue goes through these GitHub Actions, all on free tiers:
 | [PR description](.github/workflows/pr-body.yml) | PRs                                | Fails if UI files changed and the description has no screenshots           |
 | [PR size label](.github/workflows/pr-size.yml)  | PRs                                | Applies `size/XS`…`size/XL` from lines changed, not counting lockfiles     |
 | [AI labels](.github/workflows/ai-label.yml)     | New issues and PRs                 | An AI model picks up to 3 labels from [`labels.json`](.github/labels.json) |
-| [AI review](.github/workflows/ai-review.yml)    | PRs (not drafts)                   | Posts an AI review comment, updated on each push                           |
+| [CodeRabbit](.coderabbit.yaml)                  | PRs (not drafts)                   | AI code review with inline comments; re-reviews each push                  |
+| [AI review](.github/workflows/ai-review.yml)    | Manual only                        | Backup Gemini review comment, for a second opinion                         |
 | [Sync labels](.github/workflows/labels.yml)     | Changes to `labels.json` on `main` | Creates and updates the repo's labels to match `labels.json`               |
 
 AI review is a first pass. A maintainer still reviews every PR, and AI comments can be wrong: push back on them in the PR if they are.
 
+CodeRabbit reads [`AGENTS.md`](AGENTS.md) and this file as review guidelines, plus the path-specific rules in [`.coderabbit.yaml`](.coderabbit.yaml). It also warns when a PR title isn't a Conventional Commit. Talk to it in PR comments, for example `@coderabbitai review` to re-run a review or `@coderabbitai resolve` to resolve its comments. CodeRabbit is a GitHub App that is free for public repositories; it is configured only by `.coderabbit.yaml`, not by an Actions workflow.
+
 ### Maintainer setup
 
-The AI workflows call any OpenAI-compatible chat API. The default is the [Gemini API](https://aistudio.google.com) free tier, which needs no billing account:
+The AI labels and manual AI review workflows call any OpenAI-compatible chat API. The default is the [Gemini API](https://aistudio.google.com) free tier, which needs no billing account:
 
 1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey).
 2. Add it as a repository secret named `AI_API_KEY`: **Settings → Secrets and variables → Actions → New repository secret**.
@@ -102,4 +105,4 @@ Recommended branch protection for `main`: require the **Lint, typecheck, test an
 
 #### Security note
 
-The labeling and review workflows use `pull_request_target` so they can comment on and label PRs from forks. That trigger runs the workflow file from `main` with a token that can write to the repo, so these workflows must **never** check out or run code from the PR. They only read the PR through the GitHub API and send its text to the model.
+The labeling and size workflows use `pull_request_target` so they can label PRs from forks. That trigger runs the workflow file from `main` with a token that can write to the repo, so these workflows must **never** check out or run code from the PR. They only read the PR through the GitHub API; the labeler sends its title, description and file names to the model as text.

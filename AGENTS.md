@@ -43,11 +43,12 @@ src/
   components/             React components; add "use client" only when needed
   lib/                    Framework-free logic shared by routes and components
 .github/
-  workflows/              CI, PR checks, labeling and AI review
+  workflows/              CI, PR checks, labeling, manual AI review
   scripts/                Node scripts the workflows run (no dependencies)
   labels.json             The repo's label set (synced by a workflow)
   ISSUE_TEMPLATE/         Bug report and feature request forms
   pull_request_template.md
+.coderabbit.yaml          CodeRabbit AI review config
 ```
 
 Tests live next to the file they test: `src/lib/greeting.ts` → `src/lib/greeting.test.ts`.
@@ -62,7 +63,7 @@ Tests live next to the file they test: `src/lib/greeting.ts` → `src/lib/greeti
 6. **Dependencies:** add them with `pnpm add <pkg>` (or `pnpm add -D` for dev tools). Never edit `pnpm-lock.yaml` by hand, and don't use npm or yarn.
 7. **Don't commit secrets** or `.env*` files. Read configuration from `process.env` and document new variables in the README.
 8. **Formatting is Prettier's job.** Run `pnpm format`; don't argue with it.
-9. **Workflows using `pull_request_target`** (`ai-label.yml`, `ai-review.yml`, `pr-size.yml`) run with write access, so they must never check out or execute code from the PR. Scripts in `.github/scripts/` must stay dependency-free so workflows can run them without `pnpm install`.
+9. **Workflows using `pull_request_target`** (`ai-label.yml`, `pr-size.yml`) run with write access, so they must never check out or execute code from the PR. Scripts in `.github/scripts/` must stay dependency-free so workflows can run them without `pnpm install`.
 10. Keep changes focused on the task. Don't reformat or refactor unrelated code.
 
 ## Git and pull requests
@@ -74,7 +75,7 @@ Tests live next to the file they test: `src/lib/greeting.ts` → `src/lib/greeti
   - **Screenshots** for UI changes: before and after, or just after for new UI. The "PR description" check fails if UI files changed (`src/**/*.{tsx,jsx,css}` except tests, or images in `public/`) and the body has no image. If nothing visible changed, write `No visible UI change` on its own line under Screenshots. Don't use `- [ ]` checkboxes in PR descriptions.
   - **How it was tested**: the commands you ran and what you checked by hand.
 - Link the issue with `Closes #<number>`.
-- On PRs, CI runs checks, a workflow adds a `size/*` label, and an AI model adds topic labels and a review comment. Address real findings from the AI review; reply in the PR when a finding is wrong.
+- On PRs, CI runs checks, a workflow adds a `size/*` label, and an AI model adds topic labels, and CodeRabbit reviews the code. Address real CodeRabbit findings; when a finding is wrong, reply to its comment explaining why. Follow the rules in `.coderabbit.yaml` `path_instructions` too.
 
 <!-- The blocks below are managed by Next.js (`next dev` re-adds them). Keep them. -->
 

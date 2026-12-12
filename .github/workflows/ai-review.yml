@@ -1,14 +1,14 @@
-name: AI review
+name: AI review (manual)
 
-# Posts an AI code review comment on PRs and updates it on every push.
-# See CONTRIBUTING.md ("Automation") for setting the free AI_API_KEY secret.
+# Backup reviewer: CodeRabbit (.coderabbit.yaml) reviews PRs automatically.
+# Run this from Actions -> "AI review (manual)" -> Run workflow to get a
+# second opinion from the Gemini model, or a review when CodeRabbit is
+# unavailable. It posts one comment and updates it on later runs.
+# See CONTRIBUTING.md ("Automation") for the AI_API_KEY secret.
 #
-# pull_request_target runs this workflow as defined on main, so fork PRs get
-# reviews too. It must never check out or run the PR's code: the script reads
-# the diff from the GitHub API and sends it to the model as text.
+# It must never check out or run the PR's code: the script reads the diff
+# from the GitHub API and sends it to the model as text.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       number:
@@ -21,14 +21,12 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: ai-review-${{ github.event.pull_request.number || inputs.number }}
+  group: ai-review-${{ inputs.number }}
   cancel-in-progress: true
 
 jobs:
   review:
     name: AI review
-    # Drafts are skipped; marking a PR ready for review triggers a run.
-    if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
