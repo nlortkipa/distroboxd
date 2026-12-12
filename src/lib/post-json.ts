@@ -26,10 +26,19 @@ export async function postJson(
       error: "Couldn’t reach distroboxd. Check your connection and try again.",
     };
   }
-  const data = (await response.json().catch(() => ({}))) as Record<
-    string,
-    unknown
-  >;
+  if (response.status === 204) return { ok: true, data: {} };
+  let data: Record<string, unknown>;
+  try {
+    data = (await response.json()) as Record<string, unknown>;
+  } catch {
+    // A success we can't read (say, the connection dropped mid-body) isn't one.
+    return {
+      ok: false,
+      error: response.ok
+        ? "Couldn’t read the server’s reply. Try again."
+        : "Something went wrong. Try again.",
+    };
+  }
   if (response.ok) return { ok: true, data };
   return {
     ...data,

@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useState, useSyncExternalStore, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import { LuArrowRight, LuCircleAlert, LuKeyRound } from "react-icons/lu";
 
 import { codeCooldownMs } from "@/lib/auth/limits";
@@ -36,6 +43,15 @@ export function VerifyEmailForm() {
     () => true,
     () => false,
   );
+  // Bumped when the form goes away (including a hidden cached route), so a
+  // late reply can't navigate or change what's on screen.
+  const generation = useRef(0);
+  useEffect(() => {
+    const current = generation;
+    return () => {
+      current.current++;
+    };
+  }, []);
 
   if (!email) {
     return (
@@ -69,7 +85,9 @@ export function VerifyEmailForm() {
     }
     setCodeError(undefined);
     setSubmitting(true);
+    const id = generation.current;
     const result = await postJson("/api/auth/verify-email", { email, code });
+    if (id !== generation.current) return;
     if (result.ok) {
       router.push("/");
       router.refresh();
@@ -85,7 +103,9 @@ export function VerifyEmailForm() {
     setResending(true);
     setStatus(undefined);
     setFormError(undefined);
+    const id = generation.current;
     const result = await postJson("/api/auth/resend-code", { email });
+    if (id !== generation.current) return;
     setResending(false);
     if (result.ok) {
       setCodeError(undefined);

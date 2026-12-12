@@ -191,6 +191,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const { fields, submit, pending, endpoint, notice } = forms[mode];
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
+  // Bumped when the form is cleared, so a reply to a form the user has left
+  // can't navigate or change what's on screen.
+  const request = useRef(0);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
@@ -208,6 +211,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   useLayoutEffect(() => {
     const form = formRef.current;
     function clearForm() {
+      request.current++;
       form?.reset();
       setErrors({});
       setFormError(undefined);
@@ -245,7 +249,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if (!endpoint) return setShowNotice(true);
 
     setSubmitting(true);
+    const id = ++request.current;
     const result = await postJson(endpoint, values);
+    if (id !== request.current) return;
     if (result.ok) {
       // Keep the button disabled while the next page loads.
       if (mode === "signup") {

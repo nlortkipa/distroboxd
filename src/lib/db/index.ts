@@ -14,13 +14,15 @@ const migrationsFolder = path.join(process.cwd(), "drizzle");
 // the Node.js process: `pnpm dev` needs no database server or setup. Its data
 // lives in .pglite/ (git-ignored); delete the folder to start over.
 async function connect(): Promise<Database> {
-  const url = process.env.DATABASE_URL;
+  // Tests truncate tables, so they never touch DATABASE_URL, even if it's set.
+  const test = process.env.NODE_ENV === "test";
+  const url = test ? undefined : process.env.DATABASE_URL;
   if (url) {
     const { neon } = await import("@neondatabase/serverless");
     const { drizzle } = await import("drizzle-orm/neon-http");
     return drizzle({ client: neon(url), schema }) as unknown as Database;
   }
-  if (process.env.VERCEL) {
+  if (process.env.VERCEL && !test) {
     throw new Error("DATABASE_URL is not set.");
   }
 
@@ -28,10 +30,9 @@ async function connect(): Promise<Database> {
   const { drizzle } = await import("drizzle-orm/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
   // Tests get a fresh in-memory database per test file.
-  const dataDir =
-    process.env.NODE_ENV === "test"
-      ? undefined
-      : (process.env.PGLITE_DATA_DIR ?? path.join(process.cwd(), ".pglite"));
+  const dataDir = test
+    ? undefined
+    : (process.env.PGLITE_DATA_DIR ?? path.join(process.cwd(), ".pglite"));
   const db = drizzle({ client: new PGlite(dataDir), schema });
   await migrate(db, { migrationsFolder });
   return db as unknown as Database;

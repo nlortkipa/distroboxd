@@ -34,10 +34,7 @@ export function mockFetch(status: number, body: unknown = {}) {
       ({
         ok: status >= 200 && status < 300,
         status,
-        json: async () => {
-          if (status === 204) throw new SyntaxError("No content");
-          return body;
-        },
+        json: async () => body,
       }) as Response,
   );
   vi.stubGlobal("fetch", fetch);

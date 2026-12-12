@@ -35,3 +35,16 @@ it("shows the logged-in user and logs out", async () => {
   expect(fetch).toHaveBeenCalledWith("/api/auth/logout", expect.anything());
   expect(router.refresh).toHaveBeenCalled();
 });
+
+it("stays logged in and says so when logging out fails", async () => {
+  const user = userEvent.setup();
+  vi.mocked(getCurrentUser).mockResolvedValue({ id: "1", username: "tux" });
+  mockFetch(500, { error: "Something went wrong. Try again." });
+  render(await AccountNav());
+  await user.click(screen.getByRole("button", { name: "Log out" }));
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Couldn’t log out. Try again.",
+  );
+  expect(router.refresh).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "Log out" })).toBeDefined();
+});

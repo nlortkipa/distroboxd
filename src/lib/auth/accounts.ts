@@ -39,6 +39,7 @@ export type Failure = {
     | "code-locked"
     | "expired"
     | "no-account"
+    | "pending"
     | "email-failed";
   /** Seconds to wait before trying again. */
   retryAfter?: number;
@@ -148,7 +149,7 @@ export async function sendCode(
 
 /**
  * Stores a new, unverified account and emails it a code. Signing up again with
- * the same unverified email updates that account instead.
+ * the same unverified email and the same password updates that account instead.
  */
 export async function createAccount(
   db: Database,
@@ -183,29 +184,58 @@ export async function createAccount(
     (user) => user.username.toLowerCase() === username.toLowerCase(),
   );
   if (sameEmail?.emailVerifiedAt) return emailTaken;
-  if (sameName && sameName.id !== sameEmail?.id) {
-    const stale =
-      !sameName.emailVerifiedAt &&
-      sameName.createdAt.getTime() < now.getTime() - pendingAccountLifetimeMs;
-    if (!stale) return usernameTaken;
-    await db
+
+  const stale = (user: typeof users.$inferSelect) =>
+    !user.emailVerifiedAt &&
+    user.createdAt.getTime() < now.getTime() - pendingAccountLifetimeMs;
+  const deletePending = (id: string) =>
+    db
       .delete(users)
-      .where(and(eq(users.id, sameName.id), isNull(users.emailVerifiedAt)));
+      .where(and(eq(users.id, id), isNull(users.emailVerifiedAt)));
+
+  let pending = sameEmail;
+  if (pending && stale(pending)) {
+    await deletePending(pending.id);
+    pending = undefined;
+  }
+  // Only the person who chose the pending password may sign up again with this
+  // email. Otherwise anyone could swap in their own password before the owner
+  // enters the code, and the owner's verification would activate it.
+  if (
+    pending &&
+    !(await verifyPassword(fields.values.password, pending.passwordHash))
+  ) {
+    return fail(
+      409,
+      "This email is waiting for verification. Enter the code we sent, or sign up with the same password to get a new one.",
+      { field: "email", reason: "pending" },
+    );
+  }
+  if (sameName && sameName.id !== pending?.id) {
+    if (!stale(sameName)) return usernameTaken;
+    await deletePending(sameName.id);
   }
 
-  const passwordHash = await hashPassword(password);
   let userId: string;
   try {
-    if (sameEmail) {
-      userId = sameEmail.id;
-      await db
+    if (pending) {
+      const [updated] = await db
         .update(users)
-        .set({ username, passwordHash, createdAt: now })
-        .where(and(eq(users.id, userId), isNull(users.emailVerifiedAt)));
+        .set({ username, createdAt: now })
+        .where(and(eq(users.id, pending.id), isNull(users.emailVerifiedAt)))
+        .returning({ id: users.id });
+      // Verified by another request since we looked.
+      if (!updated) return emailTaken;
+      userId = updated.id;
     } else {
       const [user] = await db
         .insert(users)
-        .values({ username, email, passwordHash, createdAt: now })
+        .values({
+          username,
+          email,
+          passwordHash: await hashPassword(password),
+          createdAt: now,
+        })
         .returning({ id: users.id });
       userId = user.id;
     }
@@ -217,9 +247,29 @@ export async function createAccount(
   }
 
   const sent = await sendCode(db, { id: userId, email }, now);
-  // A code sent in the last minute is still valid, so a quick retry is fine.
-  if (!sent.ok && sent.reason !== "cooldown") return sent;
-  return { ok: true, email };
+  if (sent.ok) return { ok: true, email };
+  // Within the resend cooldown, a quick retry is fine as long as the code sent
+  // a moment ago still works. If that send failed, there's no code to reuse.
+  if (sent.reason === "cooldown" && (await hasUsableCode(db, userId, now))) {
+    return { ok: true, email };
+  }
+  return sent;
+}
+
+async function hasUsableCode(db: Database, userId: string, now: Date) {
+  const [code] = await db
+    .select({ id: verificationCodes.id })
+    .from(verificationCodes)
+    .where(
+      and(
+        eq(verificationCodes.userId, userId),
+        isNull(verificationCodes.usedAt),
+        gt(verificationCodes.expiresAt, now),
+        lt(verificationCodes.attempts, maxCodeAttempts),
+      ),
+    )
+    .limit(1);
+  return Boolean(code);
 }
 
 /** Checks a code, verifies the account and starts a session. */
@@ -310,21 +360,21 @@ export async function verifyEmail(
     );
   }
 
-  const [used] = await db
-    .update(verificationCodes)
-    .set({ usedAt: now })
-    .where(
-      and(
-        eq(verificationCodes.id, latest.id),
-        isNull(verificationCodes.usedAt),
-      ),
+  // Use up the code and verify the account in one statement, so a failure
+  // can't leave the code spent while the account stays unverified.
+  const at = sql`${now.toISOString()}::timestamptz`;
+  const verified = (await db.execute(sql`
+    with used as (
+      update ${verificationCodes} set used_at = ${at}
+      where id = ${latest.id} and used_at is null
+      returning user_id
     )
-    .returning({ id: verificationCodes.id });
-  if (!used) return expired;
-  await db
-    .update(users)
-    .set({ emailVerifiedAt: now })
-    .where(and(eq(users.id, user.id), isNull(users.emailVerifiedAt)));
+    update ${users} set email_verified_at = ${at}
+    from used
+    where ${users.id} = used.user_id and ${users.emailVerifiedAt} is null
+    returning ${users.id}
+  `)) as unknown as { rows: unknown[] };
+  if (verified.rows.length === 0) return expired;
 
   const session = await createSession(db, user.id, now);
   return { ok: true, ...session, username: user.username };

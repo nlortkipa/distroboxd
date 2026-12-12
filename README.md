@@ -104,7 +104,7 @@ How accounts work:
 - Passwords are hashed with Argon2id (Node's built-in `crypto.argon2`). Plain passwords are never stored or logged.
 - An account can't log in until its email is verified. Codes expire after 10 minutes, are single-use, and only the newest one works. Five wrong guesses lock a code.
 - Each email address gets at most one code a minute and five an hour. Each username or email gets 10 login attempts per 15 minutes.
-- An unverified account holds its username for 24 hours. Signing up again with the same unverified email updates that account.
+- An unverified account holds its username and email for 24 hours. Signing up again with the same email and password updates it (for example, to change the username); a different password is refused, so nobody else can swap in their own credentials before the owner enters the code.
 - Sessions last 30 days. The cookie holds a random token; the database stores only its SHA-256 hash.
 
 ## Database

@@ -104,6 +104,57 @@ describe("createAccount", () => {
     ).toMatchObject({ ok: true, username: "tux_renamed" });
   });
 
+  it("won't let someone else replace a pending account's password", async () => {
+    const code = await signUp();
+    expect(
+      await createAccount(
+        db,
+        { ...tux, username: "mallory", password: "attacker-pw" },
+        later(10_000),
+      ),
+    ).toMatchObject({ status: 409, field: "email", reason: "pending" });
+    const [user] = await db.select().from(schema.users);
+    expect(user.username).toBe("Tux");
+
+    // The owner's code still activates the owner's own password.
+    await verifyEmail(db, { email: tux.email, code }, later(20_000));
+    expect(
+      await logIn(
+        db,
+        { identifier: "tux", password: "attacker-pw" },
+        later(30_000),
+      ),
+    ).toMatchObject({ status: 401 });
+    expect(
+      await logIn(
+        db,
+        { identifier: "tux", password: tux.password },
+        later(30_000),
+      ),
+    ).toMatchObject({ ok: true });
+  });
+
+  it("frees a pending email after a day", async () => {
+    await signUp();
+    await signUp(
+      { ...tux, username: "tux2", password: "another-pw" },
+      later(25 * 60 * minute),
+    );
+    const users = await db.select().from(schema.users);
+    expect(users.map((user) => user.username)).toEqual(["tux2"]);
+  });
+
+  it("fails a quick retry when the first email never went out", async () => {
+    sendEmail.mockRejectedValueOnce(new Error("down"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    await createAccount(db, tux, start);
+    expect(await createAccount(db, tux, later(10_000))).toMatchObject({
+      status: 429,
+      reason: "cooldown",
+      retryAfter: 50,
+    });
+  });
+
   it("holds an unverified username for a day", async () => {
     await signUp();
     const other = { ...tux, email: "other@example.org" };
@@ -249,9 +300,11 @@ describe("sendCode limits", () => {
   it("applies the limits across repeated sign-ups", async () => {
     await signUp();
     await db.delete(schema.users);
-    expect(await createAccount(db, tux, later(minute / 2))).toEqual({
-      ok: true,
-      email: "tux@example.org",
+    // The new account has no code yet, and the cooldown blocks sending one.
+    expect(await createAccount(db, tux, later(minute / 2))).toMatchObject({
+      status: 429,
+      reason: "cooldown",
+      retryAfter: 30,
     });
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
