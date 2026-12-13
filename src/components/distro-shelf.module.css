@@ -68,30 +68,6 @@
   border-color: #ffffff96;
 }
 
-.cover {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  inset: 0;
-}
-
-/* The 5 × 2 sheet has a slight overscan to hide seams at fractional widths. */
-.scene {
-  position: absolute;
-  inset: -2px;
-  background: url("../assets/distro-covers.avif") no-repeat;
-  background-size: 500% 200%;
-}
-
-.cover svg {
-  position: relative;
-  bottom: 23%;
-  width: 32%;
-  height: auto;
-  color: white;
-  filter: drop-shadow(0 3px 8px #0003);
-}
-
 .title {
   position: absolute;
   inset: auto 0 0;
@@ -121,6 +97,19 @@
   gap: 2rem;
 }
 
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.page {
+  min-height: 2.75rem;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.625rem;
+}
+
 .details::backdrop {
   background: #03040ecc;
   backdrop-filter: blur(6px);
@@ -129,14 +118,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .list {
     scroll-behavior: smooth;
-  }
-
-  .scene {
-    transition: transform 260ms ease;
-  }
-
-  .poster:hover .scene {
-    transform: scale(1.045);
   }
 }
 
@@ -178,5 +159,9 @@
 
   .thumbnail {
     width: 7rem;
+  }
+
+  .links {
+    justify-content: center;
   }
 }

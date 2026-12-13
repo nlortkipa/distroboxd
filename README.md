@@ -112,6 +112,8 @@ How accounts work:
 
 The schema is in [`src/lib/db/schema.ts`](src/lib/db/schema.ts) and the SQL migrations in [`drizzle/`](drizzle). To change the schema, edit `schema.ts`, run `pnpm db:generate`, and commit the new migration with your change. The dev server applies it on its next start, and production applies it before the next deploy builds.
 
+The distro catalog is seed data in a data migration, [`drizzle/0002_seed_distros.sql`](drizzle/0002_seed_distros.sql), so every database (Neon, local PGlite and the in-memory test database) starts with the same distros. Migrations run once per database, so a later admin edit (#35) is never overwritten. To add seed data, create an empty migration with `pnpm db:generate --custom --name <name>`, write its SQL, and commit it. Data migrations are the only ones written by hand.
+
 ## Deploying
 
 Production: **<https://distroboxd.vercel.app>**, from the `distroboxd` project in the HC team on Vercel.

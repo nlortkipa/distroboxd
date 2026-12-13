@@ -6,10 +6,12 @@ import Loading from "../loading";
 export function MemberPage({
   title,
   className,
+  comingSoon = true,
   children,
 }: {
   title: string;
   className?: string;
+  comingSoon?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -20,9 +22,11 @@ export function MemberPage({
             <h1 className="text-3xl font-bold tracking-[-0.045em] sm:text-[2.5rem]">
               {title}
             </h1>
-            <span className="rounded-full bg-lavender/10 px-3 py-1 text-sm font-medium text-lavender">
-              Coming soon
-            </span>
+            {comingSoon && (
+              <span className="rounded-full bg-lavender/10 px-3 py-1 text-sm font-medium text-lavender">
+                Coming soon
+              </span>
+            )}
           </div>
           {children}
         </div>

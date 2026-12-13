@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   index,
   integer,
+  pgEnum,
   pgTable,
   text,
   timestamp,
@@ -65,4 +66,22 @@ export const rateLimits = pgTable("rate_limits", {
   key: text("key").primaryKey(),
   count: integer("count").notNull(),
   resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+});
+
+export const releaseModel = pgEnum("release_model", ["rolling", "fixed"]);
+
+export const distros = pgTable("distros", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // The URL segment of the distro page: /distros/<slug>.
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  // A key for a built-in logo (see src/components/distro-logo.tsx).
+  logo: text("logo").notNull(),
+  description: text("description").notNull(),
+  // The distro it builds on, such as "Debian", or "Independent".
+  base: text("base").notNull(),
+  desktopEnvironments: text("desktop_environments").array().notNull(),
+  releaseModel: releaseModel("release_model").notNull(),
+  website: text("website").notNull(),
+  createdAt: createdAt(),
 });
