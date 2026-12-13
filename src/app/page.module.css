@@ -142,17 +142,6 @@
   font-size: 1.0625rem;
 }
 
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid #ffffff17;
-  padding-block: 1.375rem;
-  margin-top: clamp(3rem, 5vw, 5rem);
-  font-size: 0.9rem;
-  color: #a0a2b6;
-}
-
 @media (min-width: 125rem) {
   .landscape {
     mask-image: linear-gradient(

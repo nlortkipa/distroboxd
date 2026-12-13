@@ -1,21 +1,27 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { GuestLinks } from "@/components/account-nav";
+import { getCurrentUser } from "@/lib/auth/current-user";
+import Loading from "./loading";
 import Home from "./page";
 
-// The real nav is an async server component that reads the session cookie.
-vi.mock("@/components/account-nav", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/components/account-nav")>();
-  return { ...actual, AccountNav: () => <GuestLinks /> };
-});
+vi.mock("@/lib/auth/current-user", () => ({ getCurrentUser: vi.fn() }));
+vi.mock("next/navigation", () => import("@/test/navigation"));
 
 afterEach(cleanup);
 
-it("introduces the distro diary and connects both account actions", () => {
-  render(<Home />);
+it("keeps the session fallback neutral and explains when scripts are disabled", () => {
+  const html = renderToStaticMarkup(<Loading />);
+  expect(html).toContain("Loading…");
+  expect(html).not.toContain("Create account");
+  expect(html).toMatch(/<noscript>.*Enable JavaScript.*<\/noscript>/);
+});
+
+it("introduces the distro diary and connects both account actions", async () => {
+  vi.mocked(getCurrentUser).mockResolvedValue(null);
+  render(await Home());
 
   expect(
     screen.getByRole("heading", {
@@ -38,10 +44,36 @@ it("introduces the distro diary and connects both account actions", () => {
   ).toBe("/");
 });
 
-it("keeps the project link available in the footer on small screens", () => {
-  render(<Home />);
+it("keeps the project link available in the footer on small screens", async () => {
+  vi.mocked(getCurrentUser).mockResolvedValue(null);
+  render(await Home());
   const footer = within(screen.getByRole("contentinfo"));
   expect(
     footer.getByRole("link", { name: "GitHub" }).getAttribute("href"),
   ).toBe("https://github.com/nlortkipa/distroboxd");
+});
+
+it("replaces the signup pitch and public shelf with the signed-in home", async () => {
+  vi.mocked(getCurrentUser).mockResolvedValue({ id: "1", username: "tux" });
+  render(await Home());
+
+  const main = within(screen.getByRole("main"));
+  expect(
+    main.getByRole("heading", { level: 1, name: "Welcome back, tux." }),
+  ).toBeDefined();
+  expect(screen.queryByRole("link", { name: "Start logging" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
+  expect(main.queryByRole("button")).toBeNull();
+  expect(main.queryByText("Arch Linux")).toBeNull();
+
+  for (const [name, href] of [
+    ["My diary", "/diary"],
+    ["Want to try", "/want-to-try"],
+    ["Browse distros", "/distros"],
+    ["All reviews", "/reviews"],
+    ["All activity", "/activity"],
+    ["All lists", "/lists"],
+  ]) {
+    expect(main.getByRole("link", { name }).getAttribute("href")).toBe(href);
+  }
 });

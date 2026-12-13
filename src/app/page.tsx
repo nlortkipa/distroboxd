@@ -1,19 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
-import { LuArrowRight, LuArrowUpRight } from "react-icons/lu";
+import { LuArrowRight } from "react-icons/lu";
 import { SiGithub } from "react-icons/si";
 
 import valley from "@/assets/valley.avif?url";
-import { AccountNav, GuestLinks } from "@/components/account-nav";
 import { Brand } from "@/components/brand";
 import { DistroShelf } from "@/components/distro-shelf";
+import { MemberHome } from "@/components/member-home";
+import { repository, SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import styles from "./page.module.css";
 
-const repository = "https://github.com/nlortkipa/distroboxd";
+export default async function Home() {
+  const user = await getCurrentUser();
+  if (user) return <MemberHome username={user.username} />;
 
-export default function Home() {
   return (
     <>
       <SiteHeader className={styles.header}>
@@ -27,9 +29,12 @@ export default function Home() {
             >
               <SiGithub size={21} aria-hidden="true" />
             </a>
-            <Suspense fallback={<GuestLinks />}>
-              <AccountNav />
-            </Suspense>
+            <Link href="/login" className="py-2 hover:text-lavender">
+              Log in
+            </Link>
+            <Link href="/create-account" className="primary-action">
+              Create account
+            </Link>
           </nav>
         </div>
       </SiteHeader>
@@ -66,17 +71,7 @@ export default function Home() {
           <DistroShelf />
         </div>
       </main>
-      <footer className={`${styles.wrap} ${styles.footer}`}>
-        <span>© 2026 distroboxd</span>
-        <a
-          href={repository}
-          className="inline-flex items-center gap-2 py-3 hover:text-white"
-        >
-          <SiGithub aria-hidden="true" size={18} />
-          GitHub
-          <LuArrowUpRight aria-hidden="true" size={16} />
-        </a>
-      </footer>
+      <SiteFooter className={styles.wrap} />
     </>
   );
 }
