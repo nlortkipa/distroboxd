@@ -11,17 +11,35 @@ import { MemberHome } from "@/components/member-home";
 import { repository, SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { listActivity, popularDistros } from "@/lib/activity";
 import { getDb } from "@/lib/db";
+import { listLists } from "@/lib/lists";
+import { listReviews } from "@/lib/reviews";
 import { findDistros } from "@/lib/distros";
 import { featuredDistros } from "@/lib/featured-distros";
 import styles from "./page.module.css";
 
 export default async function Home() {
   const user = await getCurrentUser();
-  if (user) return <MemberHome username={user.username} />;
   // The catalog isn't cached, so it's read at request time.
   await io();
-  const distros = await findDistros(await getDb(), featuredDistros);
+  const db = await getDb();
+  if (user) {
+    const [popular, reviews, activity, lists] = await Promise.all([
+      popularDistros(db, { fallback: featuredDistros }),
+      listReviews(db, { viewerId: user.id, withBody: true, limit: 3 }),
+      listActivity(db, { following: user.id }, 6),
+      listLists(db, { nonEmpty: true, limit: 3 }),
+    ]);
+    return (
+      <MemberHome
+        user={user}
+        viewerId={user.id}
+        data={{ popular, reviews, activity, lists, now: new Date() }}
+      />
+    );
+  }
+  const distros = await findDistros(db, featuredDistros);
 
   return (
     <>

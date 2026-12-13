@@ -17,7 +17,12 @@ afterEach(cleanup);
 
 it("checks the session again on the next member page", async () => {
   vi.mocked(getCurrentUser)
-    .mockResolvedValueOnce({ id: "1", username: "tux" })
+    .mockResolvedValueOnce({
+      id: "1",
+      username: "tux",
+      avatar: null,
+      unread: 2,
+    })
     .mockResolvedValueOnce(null);
   render(await RequireMember({ children: "My diary" }));
   expect(screen.getByRole("button", { name: "Account for tux" })).toBeDefined();

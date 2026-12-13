@@ -1,0 +1,50 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: 2rem 1.75rem;
+}
+
+.link {
+  display: block;
+}
+
+.link:hover .name {
+  color: var(--color-lavender);
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 28%;
+  margin-bottom: 0.875rem;
+}
+
+.poster {
+  position: relative;
+  overflow: hidden;
+  width: 155%;
+  aspect-ratio: 4 / 5;
+  border: 2px solid var(--color-ink);
+  border-radius: 0.625rem;
+  background: linear-gradient(160deg, #1d1e2e, #151626);
+}
+
+.poster:last-child {
+  width: 100%;
+}
+
+.name {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+  margin-top: 0.5rem;
+  color: var(--color-mist);
+  font-size: 0.875rem;
+}

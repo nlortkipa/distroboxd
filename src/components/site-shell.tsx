@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Brand } from "./brand";
-import { MemberShell } from "./member-shell";
+import { MemberShell, type ShellUser } from "./member-shell";
 import { SiteFooter } from "./site-footer";
 import styles from "./member-shell.module.css";
 
@@ -11,11 +11,10 @@ export function SiteShell({
   user,
   children,
 }: {
-  user: { username: string } | null;
+  user: ShellUser | null;
   children: ReactNode;
 }) {
-  if (user)
-    return <MemberShell username={user.username}>{children}</MemberShell>;
+  if (user) return <MemberShell user={user}>{children}</MemberShell>;
   return (
     <div className={styles.shell}>
       <header className={styles.header}>

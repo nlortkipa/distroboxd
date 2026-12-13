@@ -130,6 +130,42 @@
   font-weight: 750;
 }
 
+img.avatar {
+  object-fit: cover;
+}
+
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--color-mist);
+}
+
+.bell:hover,
+.bell[aria-current] {
+  color: white;
+  background: #ffffff0d;
+}
+
+.badge {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.125rem;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  background: var(--color-lavender);
+  color: #170e2e;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
 .trigger[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
@@ -201,6 +237,12 @@
   background: #ffffff0d;
 }
 
+@media (max-width: 26rem) {
+  .trigger svg {
+    display: none;
+  }
+}
+
 @media (max-width: 56rem) {
   .shell {
     --bar-height: 4.125rem;
@@ -254,6 +296,14 @@
 
   .trigger {
     gap: 0.25rem;
+  }
+
+  .actions {
+    gap: 0.5rem;
+  }
+
+  .bell {
+    width: 2.5rem;
   }
 
   .menu {

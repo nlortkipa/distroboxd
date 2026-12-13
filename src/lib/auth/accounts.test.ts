@@ -218,7 +218,7 @@ describe("verifyEmail", () => {
     const [user] = await db.select().from(schema.users);
     expect(user.emailVerifiedAt).toEqual(later(9 * minute));
     expect(await findSessionUser(db, result.token, later(10 * minute))).toEqual(
-      { id: user.id, username: "Tux" },
+      { id: user.id, username: "Tux", avatar: null, unread: 0 },
     );
   });
 

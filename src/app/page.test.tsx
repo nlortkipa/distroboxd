@@ -25,7 +25,41 @@ vi.mock("@/lib/distros", () => ({
     },
   ]),
 }));
+vi.mock("@/lib/activity", () => ({
+  popularDistros: vi.fn(async () => [
+    { slug: "nixos", name: "NixOS", logo: "nixos" },
+  ]),
+  listActivity: vi.fn(async () => [
+    {
+      kind: "follow",
+      id: "follow-1",
+      at: new Date(),
+      actor: { username: "grace", avatar: null },
+      target: { username: "ada", avatar: null },
+    },
+  ]),
+}));
+vi.mock("@/lib/reviews", () => ({
+  listReviews: vi.fn(async () => [
+    {
+      id: "r1",
+      rating: 9,
+      body: "Rollbacks saved me.",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      distro: { slug: "nixos", name: "NixOS", logo: "nixos" },
+      likes: 2,
+      comments: 1,
+      liked: false,
+      authorId: "2",
+      author: { username: "grace", avatar: null },
+    },
+  ]),
+}));
+vi.mock("@/lib/lists", () => ({ listLists: vi.fn(async () => []) }));
 vi.mock("next/navigation", () => import("@/test/navigation"));
+
+const tux = { id: "1", username: "tux", avatar: null, unread: 0 };
 
 afterEach(cleanup);
 
@@ -79,7 +113,7 @@ it("keeps the project link available in the footer on small screens", async () =
 });
 
 it("replaces the signup pitch and public shelf with the signed-in home", async () => {
-  vi.mocked(getCurrentUser).mockResolvedValue({ id: "1", username: "tux" });
+  vi.mocked(getCurrentUser).mockResolvedValue(tux);
   render(await Home());
 
   const main = within(screen.getByRole("main"));
@@ -88,8 +122,20 @@ it("replaces the signup pitch and public shelf with the signed-in home", async (
   ).toBeDefined();
   expect(screen.queryByRole("link", { name: "Start logging" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
-  expect(main.queryByRole("button")).toBeNull();
   expect(main.queryByText("Arch Linux")).toBeNull();
+
+  // Popular distros, recent reviews, friend activity and an empty lists shelf.
+  expect(
+    main.getAllByRole("link", { name: "NixOS" })[0].getAttribute("href"),
+  ).toBe("/distros/nixos");
+  expect(main.getByText("Rollbacks saved me.")).toBeDefined();
+  expect(
+    main.getByRole("button", { name: "Like review, 2 likes" }),
+  ).toBeDefined();
+  expect(main.getByText(/followed/).textContent).toContain(
+    "grace followed ada",
+  );
+  expect(main.getByText("No lists yet")).toBeDefined();
 
   for (const [name, href] of [
     ["My diary", "/diary"],
