@@ -1,50 +1,114 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { getCurrentUser } from "@/lib/auth/current-user";
 import { mockFetch, resetNavigation, router } from "@/test/navigation";
 import { AccountNav } from "./account-nav";
 
-vi.mock("next/navigation", () => import("@/test/navigation"));
-vi.mock("@/lib/auth/current-user", () => ({ getCurrentUser: vi.fn() }));
+vi.mock("next/navigation", async () => ({
+  ...(await import("@/test/navigation")),
+  usePathname: () => "/reviews",
+}));
 
 afterEach(() => {
   cleanup();
   resetNavigation();
 });
 
-it("offers login and sign-up to visitors", async () => {
-  vi.mocked(getCurrentUser).mockResolvedValue(null);
-  render(await AccountNav());
-  expect(screen.getByRole("link", { name: "Log in" })).toBeDefined();
-  expect(screen.getByRole("link", { name: "Create account" })).toBeDefined();
+function setup() {
+  const user = userEvent.setup();
+  render(<AccountNav username="tux" />);
+  const trigger = screen.getByRole("button", { name: "Account for tux" });
+  return { user, trigger };
+}
+
+it("marks the current destination and links to each main page", () => {
+  setup();
+  const nav = within(screen.getByRole("navigation", { name: "Main" }));
+  const links = nav.getAllByRole("link");
+  expect(links.map((link) => link.getAttribute("href"))).toEqual([
+    "/",
+    "/distros",
+    "/reviews",
+    "/lists",
+    "/activity",
+  ]);
+  expect(nav.getByRole("link", { current: "page" }).textContent).toBe(
+    "Reviews",
+  );
+  expect(
+    screen.getByRole("link", { name: "Log a distro" }).getAttribute("href"),
+  ).toBe("/log");
 });
 
-it("shows the logged-in user and logs out", async () => {
-  const user = userEvent.setup();
-  vi.mocked(getCurrentUser).mockResolvedValue({ id: "1", username: "tux" });
-  const fetch = mockFetch(204);
-  render(await AccountNav());
-  expect(screen.getByText("Logged in as").parentElement?.textContent).toBe(
-    "Logged in as tux",
+it("opens the account links from the keyboard and restores focus on Escape", async () => {
+  const { user, trigger } = setup();
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
+  trigger.focus();
+  await user.keyboard("{Enter}");
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  const nav = within(screen.getByRole("navigation", { name: "Account" }));
+  expect(
+    nav.getAllByRole("link").map((link) => link.getAttribute("href")),
+  ).toEqual(["/profile", "/diary", "/want-to-try", "/settings"]);
+  await user.tab();
+  expect(document.activeElement).toBe(
+    nav.getByRole("link", { name: "My profile" }),
   );
-  expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
+  await user.keyboard("{Escape}");
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement).toBe(trigger);
+});
+
+it("closes the account links on an outside click or when focus leaves", async () => {
+  const { user, trigger } = setup();
+  await user.click(trigger);
+  await user.click(document.body);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  await user.click(trigger);
+  await user.tab({ shift: true });
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+});
+
+it("does not restore an open dropdown when returning to a preserved page", async () => {
+  const user = userEvent.setup();
+  const nav = (mode: "visible" | "hidden") => (
+    <Activity mode={mode}>
+      <AccountNav username="tux" />
+    </Activity>
+  );
+  const { rerender } = render(nav("visible"));
+  await user.click(screen.getByRole("button", { name: "Account for tux" }));
+  expect(screen.getByRole("navigation", { name: "Account" })).toBeDefined();
+  rerender(nav("hidden"));
+  rerender(nav("visible"));
+  expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
+});
+
+it("logs out and replaces the current member page with the public home", async () => {
+  const { user, trigger } = setup();
+  const fetch = mockFetch(204);
+  await user.click(trigger);
   await user.click(screen.getByRole("button", { name: "Log out" }));
   expect(fetch).toHaveBeenCalledWith("/api/auth/logout", expect.anything());
+  expect(router.replace).toHaveBeenCalledWith("/");
   expect(router.refresh).toHaveBeenCalled();
 });
 
-it("stays logged in and says so when logging out fails", async () => {
-  const user = userEvent.setup();
-  vi.mocked(getCurrentUser).mockResolvedValue({ id: "1", username: "tux" });
+it("keeps the menu open and allows a retry when logging out fails", async () => {
+  const { user, trigger } = setup();
   mockFetch(500, { error: "Something went wrong. Try again." });
-  render(await AccountNav());
+  await user.click(trigger);
   await user.click(screen.getByRole("button", { name: "Log out" }));
   expect(screen.getByRole("alert").textContent).toBe(
     "Couldn’t log out. Try again.",
   );
+  expect(router.replace).not.toHaveBeenCalled();
   expect(router.refresh).not.toHaveBeenCalled();
-  expect(screen.getByRole("button", { name: "Log out" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "Log out" }).ariaDisabled).toBe(
+    "false",
+  );
 });

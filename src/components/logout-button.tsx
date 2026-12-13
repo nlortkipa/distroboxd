@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LuCircleAlert } from "react-icons/lu";
+import { LuCircleAlert, LuLogOut } from "react-icons/lu";
 
 import { postJson } from "@/lib/post-json";
 
@@ -16,10 +16,11 @@ export function LogoutButton() {
     setPending(true);
     setError(undefined);
     const result = await postJson("/api/auth/logout", {});
-    setPending(false);
     if (result.ok) {
+      router.replace("/");
       router.refresh();
     } else {
+      setPending(false);
       // Still logged in: say so, and leave the button to try again.
       setError(
         result.error === "Something went wrong. Try again."
@@ -40,12 +41,8 @@ export function LogoutButton() {
           {error}
         </span>
       )}
-      <button
-        type="button"
-        onClick={logOut}
-        aria-disabled={pending}
-        className="primary-action"
-      >
+      <button type="button" onClick={logOut} aria-disabled={pending}>
+        <LuLogOut aria-hidden="true" />
         {pending ? "Logging out…" : "Log out"}
       </button>
     </>
