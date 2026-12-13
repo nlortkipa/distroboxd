@@ -22,7 +22,7 @@ afterEach(() => {
 
 function setup() {
   const user = userEvent.setup();
-  render(<AccountNav username="tux" />);
+  render(<AccountNav user={{ username: "tux", avatar: null, unread: 0 }} />);
   const trigger = screen.getByRole("button", { name: "Account for tux" });
   return { user, trigger };
 }
@@ -64,7 +64,7 @@ it("opens the account links from the keyboard and restores focus on Escape", asy
   const nav = within(screen.getByRole("navigation", { name: "Account" }));
   expect(
     nav.getAllByRole("link").map((link) => link.getAttribute("href")),
-  ).toEqual(["/profile", "/diary", "/want-to-try", "/settings"]);
+  ).toEqual(["/u/tux", "/diary", "/want-to-try", "/settings"]);
   await user.tab();
   expect(document.activeElement).toBe(
     nav.getByRole("link", { name: "My profile" }),
@@ -88,7 +88,7 @@ it("does not restore an open dropdown when returning to a preserved page", async
   const user = userEvent.setup();
   const nav = (mode: "visible" | "hidden") => (
     <Activity mode={mode}>
-      <AccountNav username="tux" />
+      <AccountNav user={{ username: "tux", avatar: null, unread: 0 }} />
     </Activity>
   );
   const { rerender } = render(nav("visible"));
@@ -121,5 +121,25 @@ it("keeps the menu open and allows a retry when logging out fails", async () => 
   expect(router.refresh).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: "Log out" }).ariaDisabled).toBe(
     "false",
+  );
+});
+
+it("links to notifications with the unread count and shows the avatar", () => {
+  const { container } = render(
+    <AccountNav
+      user={{ username: "tux", avatar: "/api/avatars/1?v=2", unread: 3 }}
+    />,
+  );
+  const bell = screen.getByRole("link", { name: "Notifications, 3 unread" });
+  expect(bell.getAttribute("href")).toBe("/notifications");
+  expect(container.querySelector("img")?.getAttribute("src")).toBe(
+    "/api/avatars/1?v=2",
+  );
+});
+
+it("labels the bell without a count when everything is read", () => {
+  render(<AccountNav user={{ username: "tux", avatar: null, unread: 0 }} />);
+  expect(screen.getByRole("link", { name: "Notifications" }).textContent).toBe(
+    "",
   );
 });

@@ -1,14 +1,22 @@
-import { and, eq, gt, lte } from "drizzle-orm";
+import { and, eq, gt, lte, sql } from "drizzle-orm";
 
 import { type Database, schema } from "@/lib/db";
+import { avatarUrl } from "@/lib/people";
 import { sessionLifetimeMs } from "./limits";
 import { generateToken, sha256 } from "./tokens";
 
-const { sessions, users } = schema;
+const { notifications, profiles, sessions, users } = schema;
 
 export const sessionCookieName = "distroboxd_session";
 
-export type SessionUser = { id: string; username: string };
+export type SessionUser = {
+  id: string;
+  username: string;
+  /** The avatar's URL, or null to show the initial. */
+  avatar: string | null;
+  /** Notifications not read yet, for the bell in the header. */
+  unread: number;
+};
 
 /** Starts a session and returns the token for the cookie. */
 export async function createSession(
@@ -32,11 +40,27 @@ export async function findSessionUser(
 ): Promise<SessionUser | null> {
   if (!token) return null;
   const [row] = await db
-    .select({ id: users.id, username: users.username })
+    .select({
+      id: users.id,
+      username: users.username,
+      avatarUpdatedAt: profiles.avatarUpdatedAt,
+      unread: sql<number>`(
+        select count(*)::int from ${notifications}
+        where ${notifications.userId} = ${users.id}
+          and ${notifications.readAt} is null
+      )`,
+    })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
+    .leftJoin(profiles, eq(profiles.userId, users.id))
     .where(and(eq(sessions.id, sha256(token)), gt(sessions.expiresAt, now)));
-  return row ?? null;
+  if (!row) return null;
+  return {
+    id: row.id,
+    username: row.username,
+    avatar: avatarUrl(row.id, row.avatarUpdatedAt),
+    unread: Number(row.unread),
+  };
 }
 
 export async function deleteSession(db: Database, token: string | undefined) {

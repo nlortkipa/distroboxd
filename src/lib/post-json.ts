@@ -9,17 +9,31 @@ export type ApiFailure = {
 };
 
 /** POSTs JSON from the browser and normalizes errors, including network ones. */
-export async function postJson(
+export function postJson(url: string, body: unknown) {
+  return sendJson("POST", url, body);
+}
+
+/**
+ * Sends a request from the browser, with a JSON body unless `body` is
+ * undefined, and normalizes errors like `postJson`.
+ */
+export async function sendJson(
+  method: "POST" | "PATCH" | "DELETE",
   url: string,
-  body: unknown,
+  body?: unknown,
 ): Promise<{ ok: true; data: Record<string, unknown> } | ApiFailure> {
   let response: Response;
   try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    response = await fetch(
+      url,
+      body === undefined
+        ? { method }
+        : {
+            method,
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          },
+    );
   } catch {
     return {
       ok: false,

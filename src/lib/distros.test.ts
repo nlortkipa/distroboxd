@@ -2,7 +2,15 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { getDb } from "@/lib/db";
 import { featuredDistros } from "./featured-distros";
-import { findDistro, findDistros, listDistros, websiteHost } from "./distros";
+import {
+  filterDistros,
+  filterOptions,
+  findDistro,
+  findDistros,
+  listDistros,
+  readDistroFilters,
+  websiteHost,
+} from "./distros";
 
 // The first call applies the migrations, which includes the seed.
 beforeAll(() => getDb());
@@ -65,4 +73,36 @@ it("shortens a website to its host name", () => {
   expect(websiteHost("https://www.debian.org/")).toBe("debian.org");
   expect(websiteHost("https://system76.com/pop")).toBe("system76.com");
   expect(websiteHost("not a url")).toBe("not a url");
+});
+
+describe("search and filters", () => {
+  it("matches words in the name, base or description, ignoring case and accents", async () => {
+    const catalog = await listDistros(await getDb());
+    const slugs = (filters: Parameters<typeof filterDistros>[1]) =>
+      filterDistros(catalog, filters).map((distro) => distro.slug);
+    expect(slugs({ q: "MINT" })).toEqual(["linux-mint"]);
+    expect(slugs({ q: "mínt" })).toEqual(["linux-mint"]);
+    expect(slugs({ base: "Arch Linux" })).toContain("manjaro");
+    expect(slugs({ base: "Arch Linux" })).not.toContain("arch-linux");
+    expect(slugs({ release: "rolling" })).toContain("arch-linux");
+    expect(slugs({ release: "rolling" })).not.toContain("debian");
+    expect(slugs({ desktop: "Cinnamon", q: "ubuntu" })).toEqual(["linux-mint"]);
+    expect(slugs({ q: "no such distro" })).toEqual([]);
+
+    const { bases, desktops } = filterOptions(catalog);
+    expect(bases).toContain("Independent");
+    expect(desktops).toContain("GNOME");
+    expect(new Set(desktops).size).toBe(desktops.length);
+  });
+
+  it("reads filters from search params", () => {
+    expect(
+      readDistroFilters({ q: [" arch ", "x"], base: "", release: "rolling" }),
+    ).toEqual({
+      q: "arch",
+      base: undefined,
+      release: "rolling",
+      desktop: undefined,
+    });
+  });
 });

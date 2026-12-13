@@ -1,0 +1,71 @@
+.fieldset {
+  min-width: 0;
+}
+
+.stars {
+  display: flex;
+  gap: 0.125rem;
+  font-size: 2rem;
+}
+
+.star {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  color: #4a4b63;
+}
+
+.empty,
+.fill svg {
+  width: 1em;
+  height: 1em;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  width: 0;
+  color: #ffd36e;
+}
+
+.fill svg {
+  fill: currentColor;
+}
+
+.star[data-fill="1"] .fill {
+  width: 50%;
+}
+
+.star[data-fill="2"] .fill {
+  width: 100%;
+}
+
+.left,
+.right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  cursor: pointer;
+  border-radius: 0.25rem;
+}
+
+.left {
+  left: 0;
+}
+
+.right {
+  right: 0;
+}
+
+.left:has(:focus-visible),
+.right:has(:focus-visible) {
+  outline: 3px solid #e2d7ff;
+  outline-offset: 2px;
+}
+
+.star:hover {
+  color: #6c6d88;
+}

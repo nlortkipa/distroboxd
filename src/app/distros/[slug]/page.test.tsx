@@ -12,6 +12,21 @@ vi.mock("@/lib/distros", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/distros")>()),
   findDistro: vi.fn(),
 }));
+vi.mock("@/lib/reviews", () => ({
+  ratingStats: vi.fn(async () => ({
+    count: 1,
+    average: 8,
+    histogram: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+  })),
+  listReviews: vi.fn(async () => []),
+  findOwnReview: vi.fn(async () => undefined),
+}));
+vi.mock("@/lib/want-to-try", () => ({ wantsToTry: vi.fn(async () => true) }));
+vi.mock("@/lib/lists", () => ({
+  listsForDistro: vi.fn(async () => [
+    { id: "l1", name: "Favorites", included: false },
+  ]),
+}));
 vi.mock("next/navigation", async () => ({
   ...(await import("@/test/navigation")),
   usePathname: () => "/distros/fedora",
@@ -54,6 +69,7 @@ it("shows a distro to signed-out visitors with sign-in links", async () => {
       name: "Fedora",
     }),
   ).toBeDefined();
+  expect(screen.queryByRole("form", { name: "Review Fedora" })).toBeNull();
   const nav = within(screen.getByRole("navigation", { name: "Account" }));
   expect(nav.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe(
     "/login",
@@ -64,13 +80,29 @@ it("shows a distro to signed-out visitors with sign-in links", async () => {
 });
 
 it("shows a distro inside the member navigation when signed in", async () => {
-  vi.mocked(getCurrentUser).mockResolvedValue({ id: "1", username: "tux" });
+  vi.mocked(getCurrentUser).mockResolvedValue({
+    id: "1",
+    username: "tux",
+    avatar: null,
+    unread: 0,
+  });
   vi.mocked(findDistro).mockResolvedValue(fedora);
   render(await DistroPage(props("fedora")));
   expect(screen.getByRole("button", { name: "Account for tux" })).toBeDefined();
   expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
   const nav = within(screen.getByRole("navigation", { name: "Main" }));
   expect(nav.getByRole("link", { current: true }).textContent).toBe("Distros");
+  // Member actions for this distro.
+  expect(
+    screen.getByRole("link", { name: "Log Fedora" }).getAttribute("href"),
+  ).toBe("/log?distro=fedora");
+  expect(
+    screen
+      .getByRole("button", { name: "On your want-to-try list" })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
+  expect(screen.getByRole("form", { name: "Review Fedora" })).toBeDefined();
+  expect(screen.getByText("4.0")).toBeDefined();
 });
 
 it("answers unknown distros with the not-found page", async () => {

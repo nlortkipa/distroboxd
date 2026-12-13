@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import {
   LuActivity,
+  LuBell,
   LuBookOpen,
   LuBookmark,
   LuChevronDown,
@@ -18,6 +19,7 @@ import {
 } from "react-icons/lu";
 
 import { LogoutButton } from "./logout-button";
+import type { ShellUser } from "./member-shell";
 import styles from "./member-shell.module.css";
 
 const mainLinks = [
@@ -28,14 +30,15 @@ const mainLinks = [
   { href: "/activity", label: "Activity", icon: LuActivity },
 ];
 
-const accountLinks = [
-  { href: "/profile", label: "My profile", icon: LuUserRound },
+const accountLinks = (username: string) => [
+  { href: `/u/${username}`, label: "My profile", icon: LuUserRound },
   { href: "/diary", label: "My diary", icon: LuBookOpen },
   { href: "/want-to-try", label: "Want to try", icon: LuBookmark },
   { href: "/settings", label: "Settings", icon: LuSettings },
 ];
 
-export function AccountNav({ username }: { username: string }) {
+export function AccountNav({ user }: { user: ShellUser }) {
+  const { username, avatar, unread } = user;
   const path = usePathname();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -91,6 +94,21 @@ export function AccountNav({ username }: { username: string }) {
             Log <span className="max-sm:sr-only">a distro</span>
           </span>
         </Link>
+        <Link
+          href="/notifications"
+          className={styles.bell}
+          aria-label={
+            unread ? `Notifications, ${unread} unread` : "Notifications"
+          }
+          aria-current={path === "/notifications" ? "page" : undefined}
+        >
+          <LuBell aria-hidden="true" size={21} />
+          {unread > 0 && (
+            <span className={styles.badge} aria-hidden="true">
+              {unread > 99 ? "99+" : unread}
+            </span>
+          )}
+        </Link>
         <div
           ref={account}
           className="relative"
@@ -118,7 +136,12 @@ export function AccountNav({ username }: { username: string }) {
             className={styles.trigger}
             onClick={() => setOpen(!open)}
           >
-            <span className={styles.avatar}>{username[0].toUpperCase()}</span>
+            {avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatar} alt="" className={styles.avatar} />
+            ) : (
+              <span className={styles.avatar}>{username[0].toUpperCase()}</span>
+            )}
             <LuChevronDown aria-hidden="true" size={16} />
           </button>
           <nav
@@ -130,7 +153,7 @@ export function AccountNav({ username }: { username: string }) {
             <p>
               Logged in as <strong>{username}</strong>
             </p>
-            {accountLinks.map(({ href, label, icon: Icon }) => (
+            {accountLinks(username).map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}
                 href={href}

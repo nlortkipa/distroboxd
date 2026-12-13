@@ -108,6 +108,37 @@ How accounts work:
 - An unverified account holds its username and email for 24 hours. Signing up again with the same email and password updates it (for example, to change the username); a different password is refused, so nobody else can swap in their own credentials before the owner enters the code.
 - Sessions last 30 days. The cookie holds a random token; the database stores only its SHA-256 hash.
 
+### Diary, reviews, lists and people
+
+These need a session cookie (`401` without one). The same JSON and error rules apply. `distro` is a catalog slug such as `"arch-linux"`, and ids are UUIDs. A `404` means the item doesn't exist or isn't yours.
+
+| Method | Path                           | Body                                                                                                                                  | Success                                   |
+| ------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| POST   | `/api/logs`                    | `{"distro", "startedOn", "endedOn"?, "version"?, "desktopEnvironment"?, "hardware"?, "notes"?, "rating"?, "review"?, "dailyDriver"?}` | `201 {"id"}`                              |
+| PATCH  | `/api/logs/[id]`               | Same fields as POST                                                                                                                   | `200 {}`                                  |
+| DELETE | `/api/logs/[id]`               |                                                                                                                                       | `204`                                     |
+| POST   | `/api/reviews`                 | `{"distro", "rating", "body"?}`: creates or replaces your review                                                                      | `200 {"id"}`                              |
+| DELETE | `/api/reviews/[id]`            |                                                                                                                                       | `204`                                     |
+| POST   | `/api/reviews/[id]/like`       | `{"liked": boolean}`                                                                                                                  | `200 {"liked", "likes"}`                  |
+| POST   | `/api/reviews/[id]/comments`   | `{"body"}`                                                                                                                            | `201 {"id"}`                              |
+| DELETE | `/api/comments/[id]`           | Allowed for the comment's author and the review's author                                                                              | `204`                                     |
+| POST   | `/api/want-to-try`             | `{"distro", "wanted": boolean}`                                                                                                       | `200 {"wanted"}`                          |
+| POST   | `/api/lists`                   | `{"name", "description"?, "distro"?}`                                                                                                 | `201 {"id"}`                              |
+| PATCH  | `/api/lists/[id]`              | `{"name", "description"?}`                                                                                                            | `200 {}`                                  |
+| DELETE | `/api/lists/[id]`              |                                                                                                                                       | `204`                                     |
+| POST   | `/api/lists/[id]/items`        | `{"distro", "included": boolean}`                                                                                                     | `200 {"included"}`                        |
+| POST   | `/api/follows`                 | `{"username", "following": boolean}`                                                                                                  | `200 {"following", "followers"}`          |
+| POST   | `/api/notifications/read`      | `{}`                                                                                                                                  | `200 {"marked"}`                          |
+| POST   | `/api/settings/profile`        | `{"username", "bio"?, "dailyDriver"?}`                                                                                                | `200 {"username"}`                        |
+| POST   | `/api/settings/avatar`         | `{"image": "data:image/webp;base64,..."}` (PNG, JPEG or WebP, at most 200 kB), or `{"image": null}` to remove                         | `200 {}`                                  |
+| POST   | `/api/settings/password`       | `{"currentPassword", "newPassword"}`; logs out your other sessions                                                                    | `200 {}`                                  |
+| POST   | `/api/settings/email`          | `{"email", "password"}`; sends a code to the new address                                                                              | `200 {"email"}`                           |
+| POST   | `/api/settings/email/verify`   | `{"code"}`                                                                                                                            | `200 {"email"}`                           |
+| POST   | `/api/settings/delete-account` | `{"password"}`                                                                                                                        | `204`, account deleted and cookie cleared |
+| GET    | `/api/avatars/[userId]`        | Public                                                                                                                                | The avatar image, or `404`                |
+
+Ratings are whole numbers from 1 to 10, shown as half stars (7 is 3.5 stars). Each member has one review per distro. Following someone, liking their review or commenting on it sends them a notification.
+
 ## Database
 
 The schema is in [`src/lib/db/schema.ts`](src/lib/db/schema.ts) and the SQL migrations in [`drizzle/`](drizzle). To change the schema, edit `schema.ts`, run `pnpm db:generate`, and commit the new migration with your change. The dev server applies it on its next start, and production applies it before the next deploy builds.

@@ -68,3 +68,119 @@ button {
     background: #a787ff;
   }
 }
+
+@layer components {
+  .secondary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.625rem;
+    border: 1px solid #ffffff26;
+    background: #ffffff0a;
+    color: white;
+    font-weight: 650;
+    font-size: 0.9375rem;
+    letter-spacing: -0.015em;
+    transition:
+      background-color 160ms,
+      border-color 160ms;
+  }
+
+  .secondary-action:hover {
+    background: #ffffff14;
+    border-color: #ffffff40;
+  }
+
+  .secondary-action[aria-pressed="true"] {
+    border-color: #b59aff80;
+    background: #b59aff1f;
+    color: #e2d7ff;
+  }
+
+  .secondary-action[aria-disabled="true"],
+  .secondary-action:disabled {
+    cursor: progress;
+    opacity: 0.7;
+  }
+
+  .danger-action {
+    color: var(--color-error);
+  }
+
+  .danger-action:hover {
+    border-color: #ff9b9f66;
+    background: #ff9b9f14;
+  }
+
+  .text-input {
+    width: 100%;
+    min-height: 2.875rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.75rem;
+    border: 1px solid #ffffff2b;
+    background: #0e0f19;
+    color: white;
+    font-size: 1rem;
+  }
+
+  .text-input::placeholder {
+    color: #8d8fa6;
+  }
+
+  .text-input:hover {
+    border-color: #ffffff47;
+  }
+
+  .text-input:focus-visible {
+    outline: 2px solid var(--color-lavender);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+
+  .text-input[aria-invalid="true"] {
+    border-color: var(--color-error);
+  }
+
+  textarea.text-input {
+    min-height: 7rem;
+    line-height: 1.55;
+    resize: vertical;
+  }
+
+  select.text-input {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b9bbce' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+  }
+
+  input[type="date"].text-input {
+    color-scheme: dark;
+  }
+
+  .panel {
+    border: 1px solid #ffffff17;
+    border-radius: 1rem;
+    background: var(--color-surface);
+  }
+
+  .section-title {
+    margin-bottom: 1.25rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .text-link {
+    color: var(--color-lavender);
+    font-weight: 600;
+  }
+
+  .text-link:hover {
+    text-decoration: underline;
+  }
+}
