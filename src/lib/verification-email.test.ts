@@ -1,7 +1,11 @@
 import { afterEach, expect, test, vi } from "vitest";
 
 import { codeLifetimeMinutes } from "@/lib/auth/limits";
-import { siteOrigin, verificationEmail } from "./verification-email";
+import {
+  logoContentId,
+  siteOrigin,
+  verificationEmail,
+} from "./verification-email";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -25,20 +29,19 @@ test("HTML shows the code as one unbroken run of digits", () => {
   const { html } = verificationEmail("482913");
   expect(html).toContain("Your distroboxd verification code is 482913.");
   expect(html).toMatch(/>482913<\/div>/);
-  expect(html).toContain(`Expires in ${codeLifetimeMinutes} minutes`);
+  expect(html).toContain(`It expires in ${codeLifetimeMinutes} minutes`);
 });
 
-test("HTML loads the hosted PNG logo from the production origin", () => {
+test("HTML shows the logo from the inline attachment, not a URL", () => {
   const { html } = verificationEmail("482913");
-  expect(html).toContain(
-    '<img src="https://distroboxd.vercel.app/email/logo.png"',
-  );
+  expect(html).toContain(`<img src="cid:${logoContentId}"`);
+  expect(html).not.toMatch(/<img src="https?:/);
 });
 
 test("follows Vercel's production domain when it is set", () => {
   vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "distroboxd.example");
   expect(siteOrigin()).toBe("https://distroboxd.example");
   const { html, text } = verificationEmail("123456");
-  expect(html).toContain("https://distroboxd.example/email/logo.png");
+  expect(html).toContain('<a href="https://distroboxd.example"');
   expect(text.endsWith("@distroboxd.example #123456")).toBe(true);
 });

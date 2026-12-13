@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 
 import { sendVerificationEmail } from "./email";
+import { emailLogoPng } from "./email-logo";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -21,7 +22,7 @@ test("prints the code instead of sending when Resend isn't configured", async ()
   expect(info.mock.lastCall?.[0]).toContain("482913");
 });
 
-test("sends the branded email with an OTP-Token header through Resend", async () => {
+test("sends the branded email with its inline logo and OTP-Token header through Resend", async () => {
   vi.stubEnv("RESEND_API_KEY", "re_test");
   vi.stubEnv("EMAIL_FROM", "");
   vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
@@ -41,7 +42,15 @@ test("sends the branded email with an OTP-Token header through Resend", async ()
       "OTP-Token": '"482913"; origin="https://distroboxd.vercel.app"',
     },
   });
-  expect(body.html).toContain("/email/logo.png");
+  expect(body.attachments).toEqual([
+    {
+      content: emailLogoPng,
+      filename: "distroboxd.png",
+      content_type: "image/png",
+      content_id: "distroboxd-logo",
+    },
+  ]);
+  expect(body.html).toContain('src="cid:distroboxd-logo"');
   expect(body.text).toContain("482913");
 });
 

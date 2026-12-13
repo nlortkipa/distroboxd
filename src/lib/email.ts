@@ -1,4 +1,9 @@
-import { siteOrigin, verificationEmail } from "@/lib/verification-email";
+import { emailLogoPng } from "@/lib/email-logo";
+import {
+  logoContentId,
+  siteOrigin,
+  verificationEmail,
+} from "@/lib/verification-email";
 
 const defaultSender = "distroboxd <onboarding@resend.dev>";
 
@@ -29,6 +34,14 @@ export async function sendVerificationEmail(to: string, code: string) {
       subject,
       text,
       html,
+      attachments: [
+        {
+          content: emailLogoPng,
+          filename: "distroboxd.png",
+          content_type: "image/png",
+          content_id: logoContentId,
+        },
+      ],
       // Proposed standard for machine-readable codes (draft-goto-otp-token).
       // No client reads it yet; it costs nothing to send.
       headers: { "OTP-Token": `"${code}"; origin="${siteOrigin()}"` },
