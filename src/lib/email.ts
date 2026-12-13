@@ -1,4 +1,9 @@
-import { codeLifetimeMinutes } from "@/lib/auth/limits";
+import { emailLogoPng } from "@/lib/email-logo";
+import {
+  logoContentId,
+  siteOrigin,
+  verificationEmail,
+} from "@/lib/verification-email";
 
 const defaultSender = "distroboxd <onboarding@resend.dev>";
 
@@ -16,7 +21,7 @@ export async function sendVerificationEmail(to: string, code: string) {
     return;
   }
 
-  const text = `Your distroboxd verification code is ${code}.\n\nIt expires in ${codeLifetimeMinutes} minutes. If you didn’t create a distroboxd account, ignore this email.`;
+  const { subject, text, html } = verificationEmail(code);
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -26,9 +31,20 @@ export async function sendVerificationEmail(to: string, code: string) {
     body: JSON.stringify({
       from: process.env.EMAIL_FROM || defaultSender,
       to: [to],
-      subject: `${code} is your distroboxd code`,
+      subject,
       text,
-      html: `<p>Your distroboxd verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>It expires in ${codeLifetimeMinutes} minutes. If you didn’t create a distroboxd account, ignore this email.</p>`,
+      html,
+      attachments: [
+        {
+          content: emailLogoPng,
+          filename: "distroboxd.png",
+          content_type: "image/png",
+          content_id: logoContentId,
+        },
+      ],
+      // Proposed standard for machine-readable codes (draft-goto-otp-token).
+      // No client reads it yet; it costs nothing to send.
+      headers: { "OTP-Token": `"${code}"; origin="${siteOrigin()}"` },
     }),
     signal: AbortSignal.timeout(10_000),
   });
