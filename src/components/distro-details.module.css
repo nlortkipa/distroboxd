@@ -1,0 +1,292 @@
+.page {
+  position: relative;
+  padding-top: clamp(9rem, 19vw, 15rem);
+}
+
+/* A full-width crop of the distro's landscape that fades into the page. */
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  height: clamp(17rem, 33vw, 27rem);
+  margin-left: -50vw;
+  overflow: hidden;
+  opacity: 0.5;
+  mask-image:
+    linear-gradient(transparent, black 25%, black 45%, transparent),
+    linear-gradient(90deg, transparent, black 25%, black 75%, transparent);
+  mask-composite: intersect;
+}
+
+.backdrop span {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  transform: translateY(-62%);
+  background: url("../assets/distro-covers.avif") no-repeat;
+  background-size: 500% 200%;
+  filter: blur(3px) saturate(115%);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: clamp(11rem, 18vw, 14.5rem) minmax(0, 1fr) 17rem;
+  grid-template-areas:
+    "poster header ratings"
+    "poster body ratings";
+  grid-template-rows: auto 1fr;
+  column-gap: clamp(1.75rem, 3.5vw, 3rem);
+  align-items: start;
+}
+
+.poster {
+  grid-area: poster;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: 1rem;
+  background: var(--color-surface);
+  box-shadow: 0 1.25rem 3.5rem #0009;
+}
+
+.poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid #ffffff2e;
+}
+
+.header {
+  grid-area: header;
+  padding-top: clamp(2.5rem, 7vw, 5.5rem);
+}
+
+.header h1 {
+  margin-bottom: 0.5rem;
+  font-size: clamp(2.25rem, 4.6vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+}
+
+.website {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  color: var(--color-mist);
+  font-weight: 600;
+}
+
+.website:hover {
+  color: white;
+  text-decoration: underline;
+}
+
+.body {
+  grid-area: body;
+  max-width: 40rem;
+}
+
+.description {
+  margin-block: 0.75rem 2rem;
+  color: #dcdde9;
+  font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+  line-height: 1.65;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 11.5rem 1fr;
+  gap: 0.5rem 1.5rem;
+  align-items: baseline;
+  padding-block: 0.875rem;
+  border-top: 1px solid #ffffff14;
+}
+
+.facts dt {
+  color: var(--color-mist);
+  font-size: 0.9375rem;
+}
+
+.facts dd {
+  font-weight: 600;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tags li {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #ffffff1f;
+  border-radius: 999px;
+  background: #ffffff0a;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.ratings {
+  grid-area: ratings;
+  margin-top: clamp(2.5rem, 7vw, 5.5rem);
+  padding: 1.5rem;
+  border: 1px solid #ffffff17;
+  border-radius: 1rem;
+  background: rgb(19 20 31 / 85%);
+  backdrop-filter: blur(12px);
+}
+
+.ratings h2,
+.reviews h2 {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.ratings h2 {
+  padding-bottom: 0.75rem;
+  margin-bottom: 1.125rem;
+  border-bottom: 1px solid #ffffff17;
+}
+
+.stars {
+  display: flex;
+  gap: 0.25rem;
+  color: #4a4b63;
+  font-size: 1.5rem;
+}
+
+.average {
+  margin-top: 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.histogram {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 2.75rem;
+  margin-block: 1.125rem 0.875rem;
+}
+
+.histogram span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: #2b2c40;
+}
+
+.note {
+  color: var(--color-mist);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.reviews {
+  margin-top: clamp(3rem, 5vw, 4.5rem);
+}
+
+.reviews h2 {
+  font-size: clamp(1.5rem, 2vw, 1.875rem);
+  letter-spacing: -0.045em;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1rem;
+  padding: 1.75rem;
+  border: 1px dashed #ffffff26;
+  border-radius: 1rem;
+  color: var(--color-mist);
+}
+
+.empty svg {
+  flex-shrink: 0;
+  font-size: 1.75rem;
+  color: var(--color-lavender);
+}
+
+.empty strong {
+  display: block;
+  margin-bottom: 0.125rem;
+  color: white;
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 64rem) {
+  .layout {
+    grid-template-columns: clamp(10rem, 24vw, 13rem) minmax(0, 1fr);
+    grid-template-areas:
+      "poster header"
+      "poster body"
+      "ratings ratings";
+  }
+
+  .ratings {
+    margin-top: 2.5rem;
+  }
+
+  .histogram {
+    display: none;
+  }
+
+  .average {
+    margin-bottom: 0.25rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .page {
+    padding-top: 7rem;
+  }
+
+  .layout {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    grid-template-areas:
+      "poster header"
+      "body body"
+      "ratings ratings";
+    column-gap: 1.25rem;
+  }
+
+  .poster {
+    align-self: end;
+    border-radius: 0.75rem;
+  }
+
+  .header {
+    align-self: end;
+    padding-top: 0;
+  }
+
+  .header h1 {
+    font-size: clamp(1.75rem, 8vw, 2.25rem);
+    margin-bottom: 0.25rem;
+  }
+
+  .description {
+    margin-top: 1.5rem;
+  }
+
+  .facts > div {
+    grid-template-columns: 1fr;
+  }
+
+  .ratings {
+    padding: 1.25rem;
+  }
+
+  .empty {
+    padding: 1.25rem;
+  }
+}

@@ -8,6 +8,23 @@ import Loading from "./loading";
 import Home from "./page";
 
 vi.mock("@/lib/auth/current-user", () => ({ getCurrentUser: vi.fn() }));
+vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
+vi.mock("@/lib/distros", () => ({
+  findDistros: vi.fn(async () => [
+    {
+      id: "1",
+      slug: "fedora",
+      name: "Fedora",
+      logo: "fedora",
+      description: "Fedora Workstation.",
+      base: "Independent",
+      desktopEnvironments: ["GNOME"],
+      releaseModel: "fixed",
+      website: "https://fedoraproject.org/",
+      createdAt: new Date(),
+    },
+  ]),
+}));
 vi.mock("next/navigation", () => import("@/test/navigation"));
 
 afterEach(cleanup);
@@ -42,6 +59,14 @@ it("introduces the distro diary and connects both account actions", async () => 
   expect(
     screen.getByRole("link", { name: "distroboxd home" }).getAttribute("href"),
   ).toBe("/");
+});
+
+it("shows the featured distros on the public shelf", async () => {
+  vi.mocked(getCurrentUser).mockResolvedValue(null);
+  render(await Home());
+  const shelf = within(screen.getByRole("region", { name: "Explore distros" }));
+  expect(shelf.getByRole("button", { name: "Fedora" })).toBeDefined();
+  expect(shelf.getAllByRole("listitem")).toHaveLength(1);
 });
 
 it("keeps the project link available in the footer on small screens", async () => {

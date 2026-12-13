@@ -1,0 +1,34 @@
+.cover {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+}
+
+/* The 5 × 2 sheet has a slight overscan to hide seams at fractional widths. */
+.scene {
+  position: absolute;
+  inset: -2px;
+  background: url("../assets/distro-covers.avif") no-repeat;
+  background-size: 500% 200%;
+}
+
+.cover svg {
+  position: relative;
+  bottom: 23%;
+  width: 32%;
+  height: auto;
+  color: white;
+  filter: drop-shadow(0 3px 8px #0003);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene {
+    transition: transform 260ms ease;
+  }
+
+  :global(a):hover .scene,
+  :global(button):hover .scene {
+    transform: scale(1.045);
+  }
+}

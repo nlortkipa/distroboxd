@@ -14,6 +14,9 @@ import SettingsPage from "./settings/page";
 import WantToTryPage from "./want-to-try/page";
 
 // The request-time session check has its own tests in member-shell.test.tsx.
+vi.mock("@/components/distro-grid", () => ({
+  DistroCatalog: () => <ul aria-label="Catalog" />,
+}));
 vi.mock("@/components/member-shell", () => ({
   RequireMember: ({ children }: { children: ReactNode }) => (
     <main>{children}</main>
@@ -23,7 +26,6 @@ vi.mock("@/components/member-shell", () => ({
 afterEach(cleanup);
 
 it.each([
-  ["Distros", DistrosPage],
   ["Reviews", ReviewsPage],
   ["Lists", ListsPage],
   ["Activity", ActivityPage],
@@ -45,3 +47,12 @@ it.each([
     ).toBeNull();
   },
 );
+
+it("shows the distro catalog without a placeholder badge", () => {
+  render(<DistrosPage />);
+  expect(
+    screen.getByRole("heading", { name: "Distros", level: 1 }),
+  ).toBeDefined();
+  expect(screen.getByRole("list", { name: "Catalog" })).toBeDefined();
+  expect(screen.queryByText("Coming soon")).toBeNull();
+});

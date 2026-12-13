@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { io } from "next/cache";
 import Link from "next/link";
 import { LuArrowRight } from "react-icons/lu";
 import { SiGithub } from "react-icons/si";
@@ -10,11 +11,17 @@ import { MemberHome } from "@/components/member-home";
 import { repository, SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { getDb } from "@/lib/db";
+import { findDistros } from "@/lib/distros";
+import { featuredDistros } from "@/lib/featured-distros";
 import styles from "./page.module.css";
 
 export default async function Home() {
   const user = await getCurrentUser();
   if (user) return <MemberHome username={user.username} />;
+  // The catalog isn't cached, so it's read at request time.
+  await io();
+  const distros = await findDistros(await getDb(), featuredDistros);
 
   return (
     <>
@@ -68,7 +75,17 @@ export default async function Home() {
           </div>
         </section>
         <div className={styles.wrap}>
-          <DistroShelf />
+          <DistroShelf
+            distros={distros.map(
+              ({ slug, name, logo, description, website }) => ({
+                slug,
+                name,
+                logo,
+                description,
+                website,
+              }),
+            )}
+          />
         </div>
       </main>
       <SiteFooter className={styles.wrap} />

@@ -9,7 +9,20 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { DistroShelf } from "./distro-shelf";
+import { DistroShelf, type ShelfDistro } from "./distro-shelf";
+
+const distros: ShelfDistro[] = [
+  ["arch-linux", "Arch Linux", "archlinux", "https://archlinux.org/"],
+  ["ubuntu", "Ubuntu", "ubuntu", "https://ubuntu.com/desktop"],
+  ["linux-mint", "Linux Mint", "linuxmint", "https://linuxmint.com/"],
+  ["debian", "Debian", "debian", "https://www.debian.org/"],
+].map(([slug, name, logo, website]) => ({
+  slug,
+  name,
+  logo,
+  website,
+  description: `About ${name}.`,
+}));
 
 const originalShowModal = HTMLDialogElement.prototype.showModal;
 const originalClose = HTMLDialogElement.prototype.close;
@@ -20,7 +33,7 @@ afterEach(() => {
   HTMLDialogElement.prototype.close = originalClose;
 });
 
-it("opens a selected distro with the corresponding project link", async () => {
+it("opens a selected distro with links to its page and project", async () => {
   // jsdom has no native top layer.
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
@@ -29,15 +42,22 @@ it("opens a selected distro with the corresponding project link", async () => {
     this.open = false;
   };
   const user = userEvent.setup();
-  render(<DistroShelf />);
-  for (const [name, url] of [
-    ["Arch Linux", "https://archlinux.org/"],
-    ["Linux Mint", "https://linuxmint.com/"],
+  render(<DistroShelf distros={distros} />);
+  for (const [name, slug, url] of [
+    ["Arch Linux", "arch-linux", "https://archlinux.org/"],
+    ["Linux Mint", "linux-mint", "https://linuxmint.com/"],
   ]) {
     const button = screen.getByRole("button", { name });
     button.focus();
     await user.keyboard("{Enter}");
     const dialog = screen.getByRole("dialog", { name });
+    expect(dialog.getAttribute("aria-describedby")).toBe("distro-description");
+    expect(within(dialog).getByText(`About ${name}.`)).toBeDefined();
+    expect(
+      within(dialog)
+        .getByRole("link", { name: "View distro" })
+        .getAttribute("href"),
+    ).toBe(`/distros/${slug}`);
     expect(document.documentElement.style.overflow).toBe("hidden");
     expect(
       within(dialog)
@@ -54,7 +74,7 @@ it("opens a selected distro with the corresponding project link", async () => {
 
 it("advances to a partial last card before wrapping at either end", async () => {
   const user = userEvent.setup();
-  render(<DistroShelf />);
+  render(<DistroShelf distros={distros} />);
   const list = screen.getByRole("list");
   const next = screen.getByRole("button", { name: "Next distros" });
   const previous = screen.getByRole("button", { name: "Previous distros" });

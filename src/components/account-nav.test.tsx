@@ -7,14 +7,17 @@ import { afterEach, expect, it, vi } from "vitest";
 import { mockFetch, resetNavigation, router } from "@/test/navigation";
 import { AccountNav } from "./account-nav";
 
+const pathname = vi.hoisted(() => ({ current: "/reviews" }));
+
 vi.mock("next/navigation", async () => ({
   ...(await import("@/test/navigation")),
-  usePathname: () => "/reviews",
+  usePathname: () => pathname.current,
 }));
 
 afterEach(() => {
   cleanup();
   resetNavigation();
+  pathname.current = "/reviews";
 });
 
 function setup() {
@@ -41,6 +44,14 @@ it("marks the current destination and links to each main page", () => {
   expect(
     screen.getByRole("link", { name: "Log a distro" }).getAttribute("href"),
   ).toBe("/log");
+});
+
+it("keeps Distros marked on a distro page without marking Home", () => {
+  pathname.current = "/distros/arch-linux";
+  setup();
+  const nav = within(screen.getByRole("navigation", { name: "Main" }));
+  expect(nav.getByRole("link", { current: true }).textContent).toBe("Distros");
+  expect(nav.queryByRole("link", { current: "page" })).toBeNull();
 });
 
 it("opens the account links from the keyboard and restores focus on Escape", async () => {

@@ -67,7 +67,13 @@ export function AccountNav({ username }: { username: string }) {
           <Link
             key={href}
             href={href}
-            aria-current={path === href ? "page" : undefined}
+            aria-current={
+              path === href
+                ? "page"
+                : href !== "/" && path.startsWith(`${href}/`)
+                  ? "true"
+                  : undefined
+            }
           >
             <Icon aria-hidden="true" />
             {label}
